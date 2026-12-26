@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { getLocalProductImageUrl } from '@/components/ProductImage';
 import { LogOut, ImagePlus, Search, CheckCircle, Loader2, Trash2 } from 'lucide-react';
 import styles from './page.module.css';
 
@@ -10,7 +10,7 @@ function UploadRow({ product }) {
   const [uploading, setUploading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [timestamp, setTimestamp] = useState(Date.now());
+  const [timestamp, setTimestamp] = useState(0);
   const [hasLocalImage, setHasLocalImage] = useState(true);
 
   const handleFileChange = (e) => {
@@ -46,7 +46,7 @@ function UploadRow({ product }) {
         setTimestamp(Date.now());
         setHasLocalImage(true);
         // Reset file input
-        const fileInput = document.getElementById(`file-${product.baseName}`);
+        const fileInput = document.getElementById(`file-${product.id}`);
         if (fileInput) fileInput.value = '';
       } else {
         setError(data.error || 'Error al subir');
@@ -90,7 +90,7 @@ function UploadRow({ product }) {
         {hasLocalImage ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img 
-            src={`/Imagenes.Genesis.Seg/${product.variants[0].Codigo}.jpg?t=${timestamp}`} 
+            src={`${getLocalProductImageUrl(product.variants[0].Codigo)}?t=${timestamp}`}
             alt="Preview" 
             onError={() => setHasLocalImage(false)}
             onLoad={() => setHasLocalImage(true)}
@@ -110,12 +110,12 @@ function UploadRow({ product }) {
       </div>
 
       <div className={styles.uploadArea}>
-        <label htmlFor={`file-${product.baseName}`} className={styles.fileLabel}>
+        <label htmlFor={`file-${product.id}`} className={styles.fileLabel}>
           <ImagePlus size={18} />
           {file ? file.name : 'Seleccionar Imagen'}
           <input 
             type="file" 
-            id={`file-${product.baseName}`} 
+            id={`file-${product.id}`}
             className={styles.fileInput}
             accept="image/jpeg, image/png, image/webp"
             onChange={handleFileChange}
@@ -149,7 +149,6 @@ function UploadRow({ product }) {
 }
 
 export default function AdminPanel() {
-  const router = useRouter();
   const [products, setProducts] = useState([]);
   const [searchVal, setSearchVal] = useState('');
   const [loading, setLoading] = useState(true);
@@ -179,10 +178,20 @@ export default function AdminPanel() {
     return () => clearTimeout(delayDebounce);
   }, [searchVal]);
 
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
   const handleLogout = async () => {
-    // Delete the cookie manually by setting expiration
-    document.cookie = 'genesis_admin_token=; Max-Age=0; path=/;';
-    router.push('/admin/login');
+    setLoggingOut(true);
+    setLogoutError('');
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (!response.ok) throw new Error('Logout failed');
+      window.location.replace('/admin/login');
+    } catch {
+      setLogoutError('No se pudo cerrar la sesión. Volvé a intentarlo.');
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -191,12 +200,13 @@ export default function AdminPanel() {
         <div className={styles.logo}>
           <h2>Admin <span>Panel</span></h2>
         </div>
-        <button onClick={handleLogout} className={styles.logoutBtn}>
-          <LogOut size={18} /> Salir
+        <button onClick={handleLogout} disabled={loggingOut} className={styles.logoutBtn}>
+          <LogOut size={18} /> {loggingOut ? 'Cerrando sesión…' : 'Salir'}
         </button>
       </header>
 
       <main className={styles.main}>
+        {logoutError && <p role="alert" className={styles.errorText}>{logoutError}</p>}
         <div className={styles.topBar}>
           <h1>Gestor de Imágenes</h1>
           <p>Busca un producto y súbele una foto. Se aplicará a todos sus talles/variantes.</p>
@@ -221,7 +231,7 @@ export default function AdminPanel() {
         ) : (
           <div className={styles.productsList}>
             {products.map((product) => (
-              <UploadRow key={product.variants[0].Codigo} product={product} />
+              <UploadRow key={product.id} product={product} />
             ))}
             
             {products.length === 0 && (

@@ -3,36 +3,29 @@
   top: 0;
   z-index: 100;
   width: 100%;
-  background: rgba(10, 14, 23, 0.75);
+  background: color-mix(in srgb, var(--bg-primary) 94%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border-glass);
 }
 
 .navbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 80px;
+  height: 66px;
 }
 
 .logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 22px;
-  font-weight: 800;
   color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-
-.logoIcon {
-  color: var(--accent-primary);
-  filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.4));
-}
-
-.logo span span {
-  color: var(--accent-primary);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.085em;
+  border-bottom: 3px solid var(--site-lime, var(--accent-primary));
+  padding-bottom: 4px;
 }
 
 .desktopNav {
@@ -63,7 +56,7 @@
   align-items: center;
   gap: 8px;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-glass);
   padding: 10px 18px;
   border-radius: var(--radius-md);
   font-weight: 600;
@@ -73,13 +66,13 @@
 }
 
 .cartBtn:hover {
-  background: rgba(14, 165, 233, 0.1);
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
   border-color: rgba(14, 165, 233, 0.3);
-  box-shadow: 0 0 12px rgba(14, 165, 233, 0.15);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-primary) 13%, transparent);
 }
 
 .activeCart {
-  background: rgba(14, 165, 233, 0.15);
+  background: color-mix(in srgb, var(--accent-primary) 13%, transparent);
   border-color: var(--accent-primary);
   color: var(--accent-primary);
 }
@@ -92,7 +85,7 @@
   padding: 2px 7px;
   border-radius: 20px;
   margin-left: 2px;
-  box-shadow: 0 0 8px rgba(14, 165, 233, 0.5);
+  box-shadow: none;
 }
 
 .mobileToggle {
@@ -104,14 +97,14 @@
 /* Mobile Nav Drawer */
 .mobileDrawer {
   position: fixed;
-  top: 80px;
+  top: 66px;
   left: 0;
-  width: 100vw;
-  height: calc(100vh - 80px);
+  width: 100%;
+  height: calc(100dvh - 66px);
   background: var(--bg-primary);
   z-index: 99;
   padding: 40px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--border-glass);
   animation: fadeInDrawer 0.25s ease-out forwards;
 }
 
@@ -147,7 +140,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: rgba(14, 165, 233, 0.1);
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
   border: 1px solid var(--accent-primary);
   color: var(--text-primary);
   padding: 14px;
@@ -174,4 +167,11 @@
   .mobileToggle {
     display: block;
   }
+}
+
+.logo:focus-visible,
+.header a:focus-visible,
+.header button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 4px;
 }

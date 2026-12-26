@@ -32,19 +32,19 @@ export default function DetailActions({ product }) {
         {isAdded ? (
           <>
             <Check size={20} />
-            <span>En mi Consulta (Quitar)</span>
+            <span>Quitar del pedido</span>
           </>
         ) : (
           <>
             <ShoppingCart size={20} />
-            <span>Agregar a mi Consulta</span>
+            <span>Agregar al pedido</span>
           </>
         )}
       </button>
 
       {isAdded && (
         <Link href="/consulta" className={styles.viewCartBtn}>
-          Ver mi Consulta ahora
+          Ver mi pedido
         </Link>
       )}
     </div>

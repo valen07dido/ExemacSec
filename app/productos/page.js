@@ -7,6 +7,15 @@ import ProductCard from '@/components/ProductCard';
 import { Search, SlidersHorizontal, Loader2, ArrowLeft, ArrowRight, X } from 'lucide-react';
 import styles from './page.module.css';
 
+function getCatalogFilters(params) {
+  return {
+    searchVal: params.get('search') || '',
+    selectedFamily: params.get('family') || '',
+    selectedBrand: params.get('brand') || '',
+    currentPage: Math.max(1, Number.parseInt(params.get('page'), 10) || 1),
+  };
+}
+
 function CatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -18,21 +27,19 @@ function CatalogContent() {
   const [loading, setLoading] = useState(true);
   const [totalProducts, setTotalProducts] = useState(0);
   
-  // Search & Filter States
-  const [searchVal, setSearchVal] = useState(searchParams.get('search') || '');
-  const [selectedFamily, setSelectedFamily] = useState(searchParams.get('family') || '');
-  const [selectedBrand, setSelectedBrand] = useState(searchParams.get('brand') || '');
-  const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get('page') || '1'));
+  const [filters, setFilters] = useState(() => getCatalogFilters(searchParams));
+  const [previousQuery, setPreviousQuery] = useState(searchParams.toString());
   const [totalPages, setTotalPages] = useState(1);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  // Sync URL search parameters on load/change
-  useEffect(() => {
-    setSearchVal(searchParams.get('search') || '');
-    setSelectedFamily(searchParams.get('family') || '');
-    setSelectedBrand(searchParams.get('brand') || '');
-    setCurrentPage(parseInt(searchParams.get('page') || '1'));
-  }, [searchParams]);
+  const query = searchParams.toString();
+  if (previousQuery !== query) {
+    setPreviousQuery(query);
+    setFilters(getCatalogFilters(searchParams));
+  }
+
+  const { searchVal, selectedFamily, selectedBrand, currentPage } = filters;
+  const activePage = Math.min(currentPage, Math.max(totalPages, 1));
 
   // Fetch filter options (families and brands) once
   useEffect(() => {
@@ -56,6 +63,7 @@ function CatalogContent() {
 
   // Fetch products when search, filters, or page changes
   useEffect(() => {
+    const controller = new AbortController();
     const fetchProducts = async () => {
       setLoading(true);
       try {
@@ -65,19 +73,20 @@ function CatalogContent() {
         if (selectedBrand) params.append('brand', selectedBrand);
         params.append('page', currentPage.toString());
         params.append('limit', '12');
+        params.append('sort', 'photos');
 
-        const res = await fetch(`/api/products?${params.toString()}`);
+        const res = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal });
         const data = await res.json();
 
-        if (data.products) {
+        if (!controller.signal.aborted && data.products) {
           setProducts(data.products);
           setTotalProducts(data.pagination.total);
           setTotalPages(data.pagination.totalPages);
         }
       } catch (err) {
-        console.error('Error fetching products:', err);
+        if (!controller.signal.aborted) console.error('Error fetching products:', err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
@@ -86,7 +95,10 @@ function CatalogContent() {
       fetchProducts();
     }, 200);
 
-    return () => clearTimeout(delayDebounce);
+    return () => {
+      clearTimeout(delayDebounce);
+      controller.abort();
+    };
   }, [searchVal, selectedFamily, selectedBrand, currentPage]);
 
   // Update URL parameters
@@ -100,42 +112,35 @@ function CatalogContent() {
     router.push(`/productos?${params.toString()}`, { scroll: false });
   };
 
-  const handleSearchChange = (e) => {
-    const val = e.target.value;
-    setSearchVal(val);
-    setCurrentPage(1);
+  const updateSearch = (val) => {
+    setFilters({ ...filters, searchVal: val, currentPage: 1 });
     updateUrl(val, selectedFamily, selectedBrand, 1);
   };
 
   const handleFamilySelect = (family) => {
     const val = selectedFamily === family ? '' : family; // toggle filter
-    setSelectedFamily(val);
-    setCurrentPage(1);
+    setFilters({ ...filters, selectedFamily: val, currentPage: 1 });
     updateUrl(searchVal, val, selectedBrand, 1);
     setShowMobileFilters(false);
   };
 
   const handleBrandSelect = (brand) => {
     const val = selectedBrand === brand ? '' : brand; // toggle filter
-    setSelectedBrand(val);
-    setCurrentPage(1);
+    setFilters({ ...filters, selectedBrand: val, currentPage: 1 });
     updateUrl(searchVal, selectedFamily, val, 1);
     setShowMobileFilters(false);
   };
 
   const handlePageChange = (page) => {
     if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
+      setFilters({ ...filters, currentPage: page });
       updateUrl(searchVal, selectedFamily, selectedBrand, page);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const clearAllFilters = () => {
-    setSearchVal('');
-    setSelectedFamily('');
-    setSelectedBrand('');
-    setCurrentPage(1);
+    setFilters({ searchVal: '', selectedFamily: '', selectedBrand: '', currentPage: 1 });
     updateUrl('', '', '', 1);
     setShowMobileFilters(false);
   };
@@ -144,23 +149,13 @@ function CatalogContent() {
     <>
       <Navbar />
 
-      <main className="container animate-fade-in" style={{ padding: '40px 20px' }}>
+      <main className={styles.catalog + " container"}>
         {/* Title */}
         <div className={styles.headerArea}>
-          <div>
-            <h1 className={styles.title}>Catálogo de Productos</h1>
-            <p className={styles.subtitle}>
-              Filtrá y seleccioná los artículos para tu presupuesto. Encontrados: <strong>{totalProducts}</strong>
-            </p>
+          <div className={styles.intro}>
+            <h1 className={styles.title}>Catálogo de<br />productos</h1>
+            <p className={styles.subtitle}>Encontrá el equipamiento que necesitás para tu próximo pedido.</p>
           </div>
-          {/* Mobile Filter Toggle */}
-          <button 
-            className={styles.mobileFilterBtn}
-            onClick={() => setShowMobileFilters(true)}
-          >
-            <SlidersHorizontal size={18} />
-            <span>Filtros</span>
-          </button>
         </div>
 
         {/* Catalog Main Layout */}
@@ -213,25 +208,39 @@ function CatalogContent() {
 
           {/* Catalog Content Area */}
           <div className={styles.content}>
-            {/* Search Bar */}
-            <div className={styles.searchBarWrapper}>
-              <Search className={styles.searchIcon} size={20} />
-              <input
-                type="text"
-                value={searchVal}
-                onChange={handleSearchChange}
-                placeholder="Buscar por descripción, marca o código de producto..."
-                className={styles.searchInput}
-              />
-              {searchVal && (
-                <button 
-                  onClick={() => { setSearchVal(''); updateUrl('', selectedFamily, selectedBrand, 1); }}
-                  className={styles.searchClearBtn}
-                >
-                  <X size={18} />
-                </button>
-              )}
+            <div className={styles.toolbar}>
+              <div className={styles.searchBarWrapper}>
+                <Search className={styles.searchIcon} size={20} />
+                <input
+                  type="text"
+                  value={searchVal}
+                  onChange={(event) => updateSearch(event.target.value)}
+                  aria-label="Buscar por nombre, marca o código"
+                  placeholder="Buscar productos"
+                  className={styles.searchInput}
+                />
+                {searchVal && (
+                  <button
+                    onClick={() => updateSearch('')}
+                    aria-label="Borrar búsqueda"
+                    className={styles.searchClearBtn}
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+              </div>
+              <button
+                className={styles.mobileFilterBtn}
+                onClick={() => setShowMobileFilters(true)}
+                aria-expanded={showMobileFilters}
+              >
+                <SlidersHorizontal size={18} aria-hidden="true" />
+                <span>Filtros</span>
+              </button>
             </div>
+            <p className={styles.results} aria-live="polite">
+              {!loading && (totalProducts + (totalProducts === 1 ? ' producto' : ' productos'))}
+            </p>
 
             {/* Selected Badges */}
             {(selectedFamily || selectedBrand) && (
@@ -259,18 +268,18 @@ function CatalogContent() {
               </div>
             ) : products.length > 0 ? (
               <>
-                <div className="product-grid">
+                <div className={styles.grid}>
                   {products.map((product) => (
-                    <ProductCard key={product.Codigo} product={product} />
+                    <ProductCard key={JSON.stringify([product.id, product.defaultVariantCode])} product={product} />
                   ))}
                 </div>
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className={styles.pagination}>
+                  <nav className={styles.pagination} aria-label="Páginas del catálogo">
                     <button
-                      onClick={() => handlePageChange(currentPage - 1)}
-                      disabled={currentPage === 1}
+                      onClick={() => handlePageChange(activePage - 1)}
+                      disabled={activePage === 1}
                       className={styles.pageBtn}
                     >
                       <ArrowLeft size={18} />
@@ -283,13 +292,14 @@ function CatalogContent() {
                         if (
                           p === 1 || 
                           p === totalPages || 
-                          (p >= currentPage - 1 && p <= currentPage + 1)
+                          (p >= activePage - 1 && p <= activePage + 1)
                         ) {
                           return (
                             <button
                               key={p}
                               onClick={() => handlePageChange(p)}
-                              className={`${styles.pageNum} ${currentPage === p ? styles.pageNumActive : ''}`}
+                              aria-current={activePage === p ? 'page' : undefined}
+                              className={`${styles.pageNum} ${activePage === p ? styles.pageNumActive : ''}`}
                             >
                               {p}
                             </button>
@@ -302,14 +312,14 @@ function CatalogContent() {
                     </div>
 
                     <button
-                      onClick={() => handlePageChange(currentPage + 1)}
-                      disabled={currentPage === totalPages}
+                      onClick={() => handlePageChange(activePage + 1)}
+                      disabled={activePage === totalPages}
                       className={styles.pageBtn}
                     >
                       <span>Siguiente</span>
                       <ArrowRight size={18} />
                     </button>
-                  </div>
+                  </nav>
                 )}
               </>
             ) : (
@@ -328,10 +338,10 @@ function CatalogContent() {
       {/* Mobile Filters Drawer */}
       {showMobileFilters && (
         <div className={styles.drawerOverlay} onClick={() => setShowMobileFilters(false)}>
-          <div className={styles.drawer} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.drawer} role="dialog" aria-modal="true" aria-label="Filtros" onClick={(e) => e.stopPropagation()}>
             <div className={styles.drawerHeader}>
               <h3>Filtros</h3>
-              <button className={styles.drawerCloseBtn} onClick={() => setShowMobileFilters(false)}>
+              <button className={styles.drawerCloseBtn} aria-label="Cerrar filtros" onClick={() => setShowMobileFilters(false)}>
                 <X size={24} />
               </button>
             </div>
@@ -390,7 +400,7 @@ function CatalogContent() {
 export default function Catalog() {
   return (
     <Suspense fallback={
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#0a0e17', color: '#fff' }}>
+      <div className={styles.loadingWrapper}>
         <Loader2 className="spinner" size={48} style={{ animation: 'spin 1s linear infinite' }} />
       </div>
     }>

@@ -1,38 +1,53 @@
 import { NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
-import fs from 'fs';
+import { randomUUID } from 'node:crypto';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { getAdminErrorResponse } from '@/lib/admin-session';
+import { getProductImagePaths } from '@/lib/product-image-paths';
+import { getProductImageType } from '@/lib/product-image-type';
+
+const maxImageBytes = 10 * 1024 * 1024;
 
 export async function POST(request) {
-  try {
-    const data = await request.formData();
-    const file = data.get('file');
-    const codigosStr = data.get('codigos'); // JSON stringified array of codigos
+  const authError = await getAdminErrorResponse(request);
+  if (authError) return authError;
 
-    if (!file || !codigosStr) {
+  try {
+    const data = await request.formData().catch(() => null);
+    const file = data?.get('file');
+    const codes = data?.get('codigos');
+
+    if (!(file instanceof File) || typeof codes !== 'string' || file.size === 0) {
       return NextResponse.json({ error: 'Faltan datos de archivo o códigos' }, { status: 400 });
     }
+    if (file.size > maxImageBytes) {
+      return NextResponse.json({ error: 'La imagen supera el límite de 10 MB' }, { status: 413 });
+    }
 
-    const codigos = JSON.parse(codigosStr);
-    
-    if (!Array.isArray(codigos) || codigos.length === 0) {
+    let targets;
+    try {
+      targets = getProductImagePaths(JSON.parse(codes));
+    } catch {
+      // Invalid JSON receives the same response as invalid codes.
+    }
+    if (!targets) {
       return NextResponse.json({ error: 'Códigos inválidos' }, { status: 400 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const targetDir = path.join(process.cwd(), 'public', 'Imagenes.Genesis.Seg');
-    
-    // Ensure directory exists
-    if (!fs.existsSync(targetDir)) {
-      await mkdir(targetDir, { recursive: true });
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (getProductImageType(buffer) !== file.type) {
+      return NextResponse.json({ error: 'Seleccioná una imagen JPEG, PNG o WebP válida' }, { status: 415 });
     }
-    
-    // Write the file for each associated variant so they all have the image locally.
-    for (const codigo of codigos) {
-      const p = path.join(targetDir, `${codigo}.jpg`);
-      await writeFile(p, buffer);
+
+    await mkdir(targets.directory, { recursive: true });
+    for (const target of targets.paths) {
+      const temporary = path.join(targets.directory, `.${randomUUID()}.tmp`);
+      try {
+        await writeFile(temporary, buffer, { flag: 'wx' });
+        await rename(temporary, target);
+      } finally {
+        await rm(temporary, { force: true });
+      }
     }
 
     return NextResponse.json({ success: true, message: 'Imágenes subidas correctamente' });

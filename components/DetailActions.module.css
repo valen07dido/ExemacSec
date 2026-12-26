@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: 24px;
 }
 
 .backBtn {
@@ -26,12 +25,12 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  background: var(--site-ink);
   color: #fff;
   font-weight: 600;
   font-size: 16px;
   padding: 16px 28px;
-  border-radius: var(--radius-md);
+  border-radius: 5px;
   box-shadow: var(--shadow-glow);
   cursor: pointer;
   transition: all var(--transition-normal);
@@ -39,8 +38,7 @@
 }
 
 .actionBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 25px rgba(14, 165, 233, 0.4);
+  background: var(--accent-primary-hover);
 }
 
 .actionBtn:active {
@@ -48,7 +46,7 @@
 }
 
 .addedBtn {
-  background: rgba(16, 185, 129, 0.15);
+  background: var(--site-lime);
   border: 1px solid var(--accent-success);
   color: var(--accent-success);
   box-shadow: none;
@@ -56,8 +54,8 @@
 
 .addedBtn:hover {
   background: rgba(239, 68, 68, 0.1);
-  border-color: #ef4444;
-  color: #ef4444;
+  border-color: #9c3829;
+  color: #9c3829;
   box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
 }
 

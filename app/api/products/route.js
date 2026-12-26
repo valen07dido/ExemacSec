@@ -1,110 +1,156 @@
 import { NextResponse } from 'next/server';
 import { getDbConnection, sql } from '@/lib/db';
+import { readdir } from 'node:fs/promises';
+import { getProductImageDirectory } from '@/lib/product-image-paths';
+import { getCatalogName } from '@/lib/catalog-names';
+
+const letterSize = '(?:[2-9]XL|X{0,4}[SL]|M)';
+const sizeValue = `(?:${letterSize}|\\d{1,3}(?:[.,]5)?)`;
+const labeledSize = new RegExp(`\\s+(?:TALLE\\s+|T\\.\\s*|T\\s+|T(?=\\d))(${sizeValue})(?=\\s|$)`, 'i');
+const trailingLetterSize = new RegExp(`\\s+(${letterSize})$`, 'i');
+const markedNumberSize = /\s+N[.°º]?\s*(\d{2}(?:[.,]5)?)(?=\s|$)/i;
+const trailingNumberSize = /\s+([2-6]\d(?:[.,]5)?(?:[-/][2-6]\d)?)$/;
+const numericSizeCategories = /^(?:bota(?: de lluvia)?|bot[ií]n|zapatilla|zapato|camisas?|pantal[oó]n(?: .+)?|pantalones(?: .+)?)$/;
+
+function normalize(value) {
+  return (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function photoKey(code) {
+  const name = String(code);
+  return process.platform === 'win32' ? name.toLowerCase() : name;
+}
+
+async function getLocalPhotoCodes() {
+  try {
+    const files = await readdir(getProductImageDirectory(), { withFileTypes: true });
+    return new Set(files
+      .filter((file) => file.isFile() && photoKey(file.name).endsWith('.jpg'))
+      .map((file) => photoKey(file.name.slice(0, -4))));
+  } catch (error) {
+    if (error.code === 'ENOENT') return new Set();
+    throw error;
+  }
+}
+
+function searchWords(value) {
+  return normalize(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').split(/[^\p{Letter}\p{Number}]+/u).filter(Boolean);
+}
+
+function getProductNameAndSize(row) {
+  const name = (row.Descripcion || '').trim().replace(/\s+/g, ' ') || row.Codigo;
+  const category = normalize(row.Rubro);
+  const usesNumericSizes = numericSizeCategories.test(category);
+  const match = name.match(labeledSize) || (usesNumericSizes && name.match(markedNumberSize));
+  const afterSize = match ? name.slice(match.index + match[0].length) : '';
+  const permitsEmbeddedSize = usesNumericSizes || category === 'guantes' || normalize(row.Familia) === 'ropa';
+
+  // Some product descriptions place the size before the color, material or finish.
+  let sizeMatch;
+  if (match && (!afterSize || (permitsEmbeddedSize && !/^\s+(?:al?|hasta)\s+\d/i.test(afterSize)))) {
+    sizeMatch = match;
+  } else {
+    sizeMatch = name.match(trailingLetterSize);
+    if (!sizeMatch && usesNumericSizes) sizeMatch = name.match(trailingNumberSize);
+  }
+
+  if (!sizeMatch) return { baseName: name, size: 'Único' };
+  const baseName = (name.slice(0, sizeMatch.index) + name.slice(sizeMatch.index + sizeMatch[0].length)).trim();
+  return { baseName, size: sizeMatch[1].toUpperCase() };
+}
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const search = searchParams.get('search') || '';
+    const search = searchParams.get('search')?.trim() || '';
     const family = searchParams.get('family') || '';
+    const photosFirst = searchParams.get('sort') === 'photos';
+    const requestedWords = searchWords(search);
     const brand = searchParams.get('brand') || '';
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
-    
-    // Safety check on pagination values
-    const safePage = Math.max(1, page);
-    const safeLimit = Math.min(100, Math.max(1, limit));
-    const offset = (safePage - 1) * safeLimit;
+    const page = Math.max(1, Number.parseInt(searchParams.get('page'), 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(searchParams.get('limit'), 10) || 20));
 
     const pool = await getDbConnection();
-    
-    // Create separate request instances for separate queries to avoid parallel execution issues on the same request object
-    const countRequest = pool.request();
-    const selectRequest = pool.request();
-
-    let queryConditions = ['Discontinuado = 0'];
-
-    if (search) {
-      countRequest.input('search', sql.VarChar, `%${search}%`);
-      selectRequest.input('search', sql.VarChar, `%${search}%`);
-      queryConditions.push('(Descripcion LIKE @search OR Marca LIKE @search OR Codigo LIKE @search OR Detalles LIKE @search)');
-    }
+    const catalogRequest = pool.request();
+    const conditions = ['Discontinuado = 0'];
 
     if (family) {
-      countRequest.input('family', sql.VarChar, family);
-      selectRequest.input('family', sql.VarChar, family);
-      queryConditions.push('Familia = @family');
+      catalogRequest.input('family', sql.VarChar, family);
+      conditions.push('Familia = @family');
     }
-
     if (brand) {
-      countRequest.input('brand', sql.VarChar, brand);
-      selectRequest.input('brand', sql.VarChar, brand);
-      queryConditions.push('Marca = @brand');
+      catalogRequest.input('brand', sql.VarChar, brand);
+      conditions.push('Marca = @brand');
     }
 
-    const whereClause = queryConditions.length > 0 ? `WHERE ${queryConditions.join(' AND ')}` : '';
+    // Mark matches without removing the other sizes of a matching product.
+    let matchesSearch = '1';
+    if (search) {
+      catalogRequest.input('search', sql.VarChar, `%${search}%`);
+      matchesSearch = 'CASE WHEN Descripcion LIKE @search OR Marca LIKE @search OR Codigo LIKE @search OR Detalles LIKE @search THEN 1 ELSE 0 END';
+    }
 
-    // Get total count
-    const countQuery = `SELECT COUNT(*) as total FROM Productos ${whereClause}`;
-    const countResult = await countRequest.query(countQuery);
-    const total = countResult.recordset[0].total;
+    const [{ recordset }, photoCodes] = await Promise.all([
+      catalogRequest.query(`
+      SELECT Codigo, Familia, Rubro, Marca, Linea, Descripcion, Detalles, Url1, Url2,
+             ${matchesSearch} AS MatchesSearch
+      FROM Productos
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY Descripcion ASC, Codigo ASC
+    `),
+      photosFirst ? getLocalPhotoCodes() : new Set(),
+    ]);
 
-    // Get paginated results
-    selectRequest.input('offset', sql.Int, offset);
-    selectRequest.input('limit', sql.Int, safeLimit);
-    const selectQuery = `
-      SELECT Codigo, Familia, Rubro, Marca, Descripcion, Detalles, Url1, Url2 
-      FROM Productos 
-      ${whereClause} 
-      ORDER BY Descripcion ASC 
-      OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
-    `;
-    const result = await selectRequest.query(selectQuery);
+    const groups = new Map();
+    const exactCode = normalize(search);
+    for (const row of recordset) {
+      const { baseName, size } = getProductNameAndSize(row);
+      const key = JSON.stringify([baseName, row.Familia, row.Rubro, row.Marca, row.Linea].map(normalize));
 
-    const grouped = [];
-    const groupMap = new Map();
-
-    const extractBaseAndSize = (descripcion) => {
-      // Matches " T8", " Talle XL", " XL", " S", etc. at the end of the string
-      const match = descripcion.match(/^(.*?)(?:\s+(T\d+|Talle\s+.*|XXL|XL|L|M|S))$/i);
-      if (match) {
-        return { baseName: match[1].trim(), size: match[2].trim() };
-      }
-      return { baseName: descripcion.trim(), size: null };
-    };
-
-    result.recordset.forEach(p => {
-      const { baseName, size } = extractBaseAndSize(p.Descripcion);
-      
-      if (!groupMap.has(baseName)) {
-        const newGroup = {
+      if (!groups.has(key)) {
+        groups.set(key, {
+          id: row.Codigo,
           baseName,
-          Familia: p.Familia,
-          Rubro: p.Rubro,
-          Marca: p.Marca,
-          Detalles: p.Detalles,
-          Url1: p.Url1,
-          Url2: p.Url2,
-          variants: []
-        };
-        grouped.push(newGroup);
-        groupMap.set(baseName, newGroup);
+          Familia: row.Familia,
+          Rubro: row.Rubro,
+          Marca: row.Marca,
+          Detalles: row.Detalles,
+          Url1: row.Url1,
+          Url2: row.Url2,
+          defaultVariantCode: null,
+          hasLocalPhoto: false,
+          variants: [],
+        });
       }
-      
-      groupMap.get(baseName).variants.push({
-        Codigo: p.Codigo,
-        size: size || 'Único',
-        Descripcion: p.Descripcion
-      });
-    });
 
-    return NextResponse.json({
-      products: grouped,
-      pagination: {
-        total,
-        page: safePage,
-        limit: safeLimit,
-        totalPages: Math.ceil(total / safeLimit)
+      const group = groups.get(key);
+      const hasLocalPhoto = photoCodes.has(photoKey(row.Codigo));
+      const variant = { Codigo: row.Codigo, size, Descripcion: row.Descripcion || baseName, Url1: row.Url1 };
+      group.variants.push(variant);
+      const publicName = getCatalogName(row.Codigo);
+      const titleWords = publicName ? searchWords(publicName) : [];
+      const matchesPublicName = requestedWords.length > 0 && requestedWords.every((word) => titleWords.includes(word));
+      const currentIsExact = normalize(group.defaultVariantCode) === exactCode && Boolean(search);
+      if ((row.MatchesSearch || matchesPublicName) && (
+        group.defaultVariantCode === null || normalize(row.Codigo) === exactCode ||
+        (!currentIsExact && hasLocalPhoto && !group.hasLocalPhoto)
+      )) {
+        group.defaultVariantCode = row.Codigo;
+        group.hasLocalPhoto = hasLocalPhoto;
       }
+    }
+
+    const matchingProducts = [...groups.values()].filter((group) => group.defaultVariantCode !== null);
+    if (photosFirst) {
+      matchingProducts.sort((first, second) => Number(second.hasLocalPhoto) - Number(first.hasLocalPhoto));
+    }
+    const total = matchingProducts.length;
+    const totalPages = Math.ceil(total / limit);
+    const currentPage = Math.min(page, Math.max(1, totalPages));
+    const offset = (currentPage - 1) * limit;
+    return NextResponse.json({
+      products: matchingProducts.slice(offset, offset + limit),
+      pagination: { total, page: currentPage, limit, totalPages },
     });
   } catch (error) {
     console.error('Error fetching products:', error);
