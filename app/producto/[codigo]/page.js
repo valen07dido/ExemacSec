@@ -1,8 +1,10 @@
 import React from 'react';
 import Navbar from '@/components/Navbar';
+import ProductImage from '@/components/ProductImage';
 import DetailActions from '@/components/DetailActions';
 import { getDbConnection, sql } from '@/lib/db';
-import { Tag, Shield, Compass, Landmark } from 'lucide-react';
+import { getCatalogName } from '@/lib/catalog-names';
+import { Tag, Shield, Compass, ImageOff } from 'lucide-react';
 import styles from './page.module.css';
 
 // Server Component data fetching
@@ -13,7 +15,8 @@ async function getProductDetails(codigo) {
       .input('codigo', sql.VarChar, codigo)
       .query('SELECT Codigo, Familia, Rubro, Marca, Linea, Descripcion, Detalles, Url1, Url2 FROM Productos WHERE Codigo = @codigo AND Discontinuado = 0');
     
-    return result.recordset[0] || null;
+    const product = result.recordset[0];
+    return product ? { ...product, Descripcion: getCatalogName(product.Codigo, product.Descripcion) } : null;
   } catch (error) {
     console.error(`Error fetching product details for ${codigo}:`, error);
     return null;
@@ -56,43 +59,28 @@ export default async function ProductDetailPage({ params }) {
     );
   }
 
-  // Determine image source
-  let imgSrc = '';
-  if (product.Url1 && product.Url1.startsWith('http')) {
-    imgSrc = product.Url1;
-  } else {
-    imgSrc = `https://exemac.com.ar/Imagenes.Genesis.Seg/${product.Codigo}.jpg`;
-  }
-
-  const getInitials = (text) => {
-    if (!text) return 'G';
-    return text.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  };
-
   return (
     <>
       <Navbar />
 
-      <main className="container animate-fade-in" style={{ padding: '60px 20px' }}>
+      <main className={"site-shell " + styles.page}>
         <div className={styles.layout}>
           {/* Visual Column */}
           <div className={styles.imageColumn}>
             <div className={`glass-panel ${styles.imageCard}`}>
-              {imgSrc ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img 
-                  src={imgSrc} 
-                  alt={product.Descripcion} 
-                  className={styles.image}
-                  // Allow browser-native fallback to SVG placeholder on error
-                  style={{ display: 'block' }}
-                />
-              ) : (
-                <div className={styles.placeholder}>
-                  <div className={styles.placeholderGlow}></div>
-                  <span className={styles.placeholderText}>{getInitials(product.Descripcion)}</span>
-                </div>
-              )}
+              <ProductImage
+                code={product.Codigo}
+                remoteUrl={product.Url1}
+                alt={product.Descripcion}
+                className={styles.image}
+                loading="eager"
+                fallback={
+                  <div className={styles.placeholder}>
+                    <ImageOff size={24} aria-hidden="true" />
+                    <span>Sin foto</span>
+                  </div>
+                }
+              />
             </div>
           </div>
 
@@ -132,6 +120,8 @@ export default async function ProductDetailPage({ params }) {
               </div>
             </div>
 
+            <DetailActions product={product} />
+
             {/* Product Details (Detalles) */}
             <div className={styles.detailsSection}>
               <h3>Descripción Detallada</h3>
@@ -142,8 +132,6 @@ export default async function ProductDetailPage({ params }) {
               )}
             </div>
 
-            {/* Interactive Client Buttons */}
-            <DetailActions product={product} />
           </div>
         </div>
       </main>

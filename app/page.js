@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import ProductCard from '@/components/ProductCard';
 import { getDbConnection } from '@/lib/db';
-import { Search, ShieldAlert, ArrowRight, ShieldCheck, HelpCircle, PhoneCall } from 'lucide-react';
+import { Search, ArrowRight, ShieldCheck, MessageCircle, ClipboardList } from 'lucide-react';
 import styles from './page.module.css';
 
 // Server Component fetching data directly
@@ -49,17 +49,14 @@ export default async function Home() {
       {
         title: "Protección a tu Medida",
         text: "Elementos de protección personal certificados para todo tipo de industrias.",
-        gradient: "linear-gradient(135deg, #1e3a8a, #0d9488)"
       },
       {
         title: "Calzado de Seguridad Premium",
         text: "Durabilidad, tracción y confort para jornadas de trabajo exigentes.",
-        gradient: "linear-gradient(135deg, #581c87, #4f46e5)"
       },
       {
         title: "Indumentaria Técnica Profesional",
         text: "Ropa de trabajo diseñada para resistir el desgaste y proteger al operario.",
-        gradient: "linear-gradient(135deg, #7c2d12, #ea580c)"
       }
     ];
 
@@ -67,7 +64,6 @@ export default async function Home() {
     return {
       title: slide.Titulo || fallback.title,
       text: slide.Texto || fallback.text,
-      gradient: fallback.gradient,
       familia: slide.Familia || "EPP"
     };
   };
@@ -78,16 +74,19 @@ export default async function Home() {
       
       {/* Hero / Presentation */}
       <section className={styles.heroSection}>
-        <div className={styles.heroGlow}></div>
-        <div className={`container ${styles.heroContainer}`}>
-          <div className={styles.heroText}>
-            <span className={styles.tagline}>SEGURIDAD INDUSTRIAL INDUSTRIAL</span>
+        <div className={`site-shell ${styles.heroContainer}`}>
+          <div className={"site-band " + styles.heroText}>
             <h1 className={styles.heroTitle}>
-              Catálogo de Equipamiento Profesional
+              Equipamiento para trabajar con seguridad
             </h1>
             <p className={styles.heroSubtitle}>
-              Explore y seleccione los productos de protección personal (EPP), calzado y ropa técnica que necesita, y consulte presupuesto al instante por WhatsApp.
+              Encontrá protección personal, calzado de seguridad y ropa de trabajo. Armá tu pedido online y pedí una cotización por WhatsApp.
             </p>
+
+            <div className={styles.heroActions}>
+              <Link href="/productos" className="btn-primary">Ver catálogo <ArrowRight size={16} /></Link>
+              <a href="#como-pedir" className="btn-secondary">Cómo hacer un pedido</a>
+            </div>
 
             {/* Quick Search Form */}
             <form action="/productos" method="GET" className={styles.searchForm}>
@@ -96,7 +95,8 @@ export default async function Home() {
                 <input 
                   type="text" 
                   name="search" 
-                  placeholder="Buscar guantes, calzado, arneses..." 
+                  aria-label="Buscar productos en el catálogo"
+                  placeholder="Buscar guantes, calzado, arneses…"
                   className={styles.searchInput}
                   required
                 />
@@ -107,18 +107,39 @@ export default async function Home() {
             </form>
           </div>
 
-          {/* Quick Stats Grid */}
-          <div className={styles.heroStats}>
-            <div className="glass-panel glass-panel-hover styles.statCard">
-              <ShieldCheck className={styles.statIcon} size={36} />
-              <h3>Productos Certificados</h3>
-              <p>Protección reglamentaria bajo normas nacionales e internacionales.</p>
+          <section id="quienes-somos" aria-labelledby="quienes-somos-titulo" className={`${styles.heroStats} ${styles.anchorSection}`}>
+            <div className="glass-panel">
+              <h2 id="quienes-somos-titulo">Quiénes somos</h2>
+              <p>Somos un emprendimiento familiar dedicado a equipar a quienes trabajan en talleres, obras e industrias.</p>
+              <h3>Nuestra historia</h3>
+              <p>Empezamos atendiendo a talleres de la zona con una pequeña selección de guantes y calzado. Los pedidos de los primeros clientes nos llevaron a sumar ropa de trabajo y equipos de protección para distintos oficios.</p>
+              <p className={styles.exampleNote}>Presentación de ejemplo para revisar antes de publicar.</p>
             </div>
-            <div className="glass-panel glass-panel-hover styles.statCard">
-              <PhoneCall className={styles.statIcon} size={36} />
-              <h3>Consulta por WhatsApp</h3>
-              <p>Seleccione productos y obtenga su cotización directa sin demoras.</p>
-            </div>
+          </section>
+
+        </div>
+      </section>
+
+      <section id="servicios" aria-labelledby="servicios-titulo" className={`${styles.servicesSection} ${styles.anchorSection}`}>
+        <div className="site-shell">
+          <h2 id="servicios-titulo" className={styles.sectionTitle}>Servicios</h2>
+          <p className={styles.sectionSubtitle}>Propuesta de servicios de ejemplo, pendiente de confirmar.</p>
+          <div className={styles.servicesGrid}>
+            <article className={`glass-panel ${styles.stepCard}`}>
+              <ShieldCheck className={styles.statIcon} size={28} aria-hidden="true" />
+              <h3>Equipamiento para equipos de trabajo</h3>
+              <p>Elementos de protección personal, ropa de trabajo y calzado para distintos puestos y tareas.</p>
+            </article>
+            <article className={`glass-panel ${styles.stepCard}`}>
+              <MessageCircle className={styles.statIcon} size={28} aria-hidden="true" />
+              <h3>Orientación para elegir productos</h3>
+              <p>Consultas sobre modelos, talles y opciones según el tipo de trabajo.</p>
+            </article>
+            <article className={`glass-panel ${styles.stepCard}`}>
+              <ClipboardList className={styles.statIcon} size={28} aria-hidden="true" />
+              <h3>Cotizaciones de pedidos</h3>
+              <p>Armá la lista con lo que necesita tu equipo y enviala por WhatsApp para consultar precio y disponibilidad.</p>
+            </article>
           </div>
         </div>
       </section>
@@ -126,10 +147,10 @@ export default async function Home() {
       {/* Featured Categories (FamiliasWeb) */}
       {families.length > 0 && (
         <section className={styles.categoriesSection}>
-          <div className="container">
+          <div className="site-shell">
             <h2 className={styles.sectionTitle}>Categorías Principales</h2>
             <p className={styles.sectionSubtitle}>
-              Navegue por nuestro catálogo segmentado por familias de protección.
+              Explorá el catálogo por tipo de protección.
             </p>
             
             <div className={styles.categoriesGrid}>
@@ -145,7 +166,6 @@ export default async function Home() {
                       Ver productos <ArrowRight size={16} />
                     </span>
                   </div>
-                  <div className={styles.categoryBadge}>{family[0]}</div>
                 </Link>
               ))}
             </div>
@@ -156,7 +176,7 @@ export default async function Home() {
       {/* Interactive Slideshow / Banner */}
       {slides.length > 0 && (
         <section className={styles.sliderSection}>
-          <div className="container">
+          <div className="site-shell">
             <h2 className={styles.sectionTitle}>Nuestras Líneas Destacadas</h2>
             <div className={styles.sliderContainer}>
               {slides.slice(0, 3).map((slide, idx) => {
@@ -165,11 +185,10 @@ export default async function Home() {
                   <div 
                     key={idx} 
                     className={`glass-panel ${styles.slide}`}
-                    style={{ background: content.gradient }}
                   >
                     <div className={styles.slideContent}>
                       <span className={styles.slideLabel}>{content.familia}</span>
-                      <h2>{content.title}</h2>
+                      <h3>{content.title}</h3>
                       <p>{content.text}</p>
                       <Link 
                         href={`/productos?family=${encodeURIComponent(content.familia)}`} 
@@ -190,7 +209,7 @@ export default async function Home() {
       {/* Featured Products (WebHome) */}
       {featuredProducts.length > 0 && (
         <section className={styles.featuredSection}>
-          <div className="container">
+          <div className="site-shell">
             <div className={styles.featuredHeader}>
               <div>
                 <h2 className={styles.sectionTitle}>Productos Destacados</h2>
@@ -212,45 +231,45 @@ export default async function Home() {
         </section>
       )}
 
-      {/* How it Works / Instructions */}
-      <section className={styles.howItWorksSection}>
-        <div className="container">
-          <h2 className={styles.sectionTitle}>¿Cómo funciona el pedido de cotización?</h2>
-          <div className={styles.stepsGrid}>
-            <div className={styles.stepCard}>
-              <span className={styles.stepNumber}>01</span>
-              <h3>Explorá el Catálogo</h3>
-              <p>Navegá entre nuestras categorías y encontrá los productos específicos de protección.</p>
-            </div>
-            <div className={styles.stepCard}>
-              <span className={styles.stepNumber}>02</span>
-              <h3>Armá tu Selección</h3>
-              <p>Hacé clic en "Consultar" en los productos que necesites para agregarlos a tu lista de consulta.</p>
-            </div>
-            <div className={styles.stepCard}>
-              <span className={styles.stepNumber}>03</span>
-              <h3>Envia tu consulta</h3>
-              <p>Completá tu nombre, ingresá a la página de consulta y envianos la lista instantáneamente por WhatsApp.</p>
-            </div>
+      <section id="como-pedir" aria-labelledby="como-pedir-titulo" className={`${styles.howItWorksSection} ${styles.anchorSection}`}>
+        <div className="site-shell">
+          <h2 id="como-pedir-titulo" className={styles.sectionTitle}>Cómo hacer un pedido</h2>
+          <ol className={styles.stepsGrid}>
+            <li className={styles.stepCard}>
+              <h3>Elegí los productos</h3>
+              <p>Buscá por nombre o código, elegí el talle si corresponde y agregá los productos al pedido.</p>
+            </li>
+            <li className={styles.stepCard}>
+              <h3>Revisá las cantidades</h3>
+              <p>Ajustá las unidades, completá tus datos y sumá una nota si necesitás aclarar algo.</p>
+            </li>
+            <li className={styles.stepCard}>
+              <h3>Envialo por WhatsApp</h3>
+              <p>Abrí el mensaje con tu lista y envialo en el chat para consultar precio y disponibilidad.</p>
+            </li>
+          </ol>
+          <div className={styles.orderActions}>
+            <Link href="/productos" className="btn-primary">Empezar un pedido <ArrowRight size={16} /></Link>
+            <Link href="/consulta" className="btn-secondary">Ver mi pedido</Link>
           </div>
         </div>
       </section>
 
       {/* Footer */}
       <footer className={styles.footer}>
-        <div className={`container ${styles.footerContainer}`}>
+        <div className={`site-shell ${styles.footerContainer}`}>
           <div className={styles.footerBrand}>
-            <h2>EXE<span>MAC</span></h2>
+            <h2>EXEMAC</h2>
             <p>Soluciones integrales de protección laboral y seguridad industrial.</p>
           </div>
           <div className={styles.footerContact}>
             <h3>Contacto Directo</h3>
-            <p>Email: info@exemac.com.ar</p>
+            <p><a href="mailto:info@exemac.com.ar">info@exemac.com.ar</a></p>
             <p>Web: exemac.com.ar</p>
           </div>
         </div>
         <div className={styles.footerBottom}>
-          <div className="container">
+          <div className="site-shell">
             <p>&copy; {new Date().getFullYear()} EXEMAC Seguridad. Todos los derechos reservados.</p>
           </div>
         </div>

@@ -1,29 +1,30 @@
 import { NextResponse } from 'next/server';
-import { unlink } from 'fs/promises';
-import path from 'path';
-import fs from 'fs';
+import { unlink } from 'node:fs/promises';
+import { getAdminErrorResponse } from '@/lib/admin-session';
+import { getProductImagePaths } from '@/lib/product-image-paths';
 
 export async function POST(request) {
-  try {
-    const { codigos } = await request.json();
+  const authError = await getAdminErrorResponse(request);
+  if (authError) return authError;
 
-    if (!Array.isArray(codigos) || codigos.length === 0) {
+  try {
+    const body = await request.json().catch(() => null);
+    const targets = getProductImagePaths(body?.codigos);
+    if (!targets) {
       return NextResponse.json({ error: 'Códigos inválidos' }, { status: 400 });
     }
 
-    const targetDir = path.join(process.cwd(), 'public', 'Imagenes.Genesis.Seg');
-    
-    let deletedCount = 0;
-
-    for (const codigo of codigos) {
-      const p = path.join(targetDir, `${codigo}.jpg`);
-      if (fs.existsSync(p)) {
-        await unlink(p);
-        deletedCount++;
+    let deleted = 0;
+    for (const target of targets.paths) {
+      try {
+        await unlink(target);
+        deleted++;
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
       }
     }
 
-    return NextResponse.json({ success: true, deleted: deletedCount });
+    return NextResponse.json({ success: true, deleted });
   } catch (error) {
     console.error('Delete error:', error);
     return NextResponse.json({ error: 'Error al eliminar la imagen' }, { status: 500 });

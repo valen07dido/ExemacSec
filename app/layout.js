@@ -2,8 +2,8 @@ import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 
 export const metadata = {
-  title: "Catálogo de Productos | EXEMAC",
-  description: "Explore nuestro catálogo completo de equipos de seguridad y protección industrial (EPP, Calzado, Ropa, Cartelería) y solicite presupuesto de forma rápida por WhatsApp.",
+  title: "EXEMAC | Seguridad industrial y pedidos",
+  description: "Conocé EXEMAC, explorá el catálogo de seguridad industrial y armá tu pedido de cotización por WhatsApp.",
 };
 
 export default function RootLayout({ children }) {

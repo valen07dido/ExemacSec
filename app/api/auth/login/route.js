@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
+import { createAdminToken, getAdminCookie, isAdminRole } from '@/lib/admin-session';
 import { getDbConnection, sql } from '@/lib/db';
-import { SignJWT } from 'jose';
-
-const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'genesis_secret_key_12345');
 
 export async function POST(request) {
   try {
-    const { username, password } = await request.json();
+    const { username, password } = (await request.json().catch(() => null)) || {};
 
-    if (!username || !password) {
+    if (typeof username !== 'string' || !username || typeof password !== 'string' || !password) {
       return NextResponse.json({ error: 'Faltan credenciales' }, { status: 400 });
     }
 
@@ -16,32 +14,20 @@ export async function POST(request) {
     const result = await pool.request()
       .input('username', sql.VarChar, username)
       .input('password', sql.VarChar, password)
-      .query(`SELECT Id, Nombre, Calificacion FROM Usuarios WHERE Nombre = @username AND Clave = @password`);
+      .query('SELECT Id, Nombre, Calificacion FROM Usuarios WHERE Nombre = @username AND Clave = @password');
 
-    if (result.recordset.length === 0) {
+    const user = result.recordset[0];
+    if (!user) {
       return NextResponse.json({ error: 'Credenciales inválidas' }, { status: 401 });
     }
 
-    const user = result.recordset[0];
+    if (!isAdminRole(user.Calificacion)) {
+      return NextResponse.json({ error: 'Se requiere el rol de administrador' }, { status: 403 });
+    }
 
-    // Create JWT token
-    const token = await new SignJWT({ sub: user.Id, nombre: user.Nombre, role: user.Calificacion })
-      .setProtectedHeader({ alg: 'HS256' })
-      .setExpirationTime('8h')
-      .sign(JWT_SECRET);
-
-    // Set cookie
+    const token = await createAdminToken(user);
     const response = NextResponse.json({ success: true, user: { nombre: user.Nombre, role: user.Calificacion } });
-    response.cookies.set({
-      name: 'genesis_admin_token',
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 8 // 8 hours
-    });
-
+    response.cookies.set(getAdminCookie(token));
     return response;
   } catch (error) {
     console.error('Login error:', error);

@@ -4,8 +4,15 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { ShoppingCart, Menu, X, Shield } from 'lucide-react';
+import { ShoppingCart, Menu, X } from 'lucide-react';
 import styles from './Navbar.module.css';
+
+const navigation = [
+  { href: '/', label: 'Inicio' },
+  { href: '/#quienes-somos', label: 'Quiénes somos' },
+  { href: '/#servicios', label: 'Servicios' },
+  { href: '/productos', label: 'Catálogo' },
+];
 
 export default function Navbar() {
   const { cart } = useCart();
@@ -15,30 +22,32 @@ export default function Navbar() {
   const toggleMenu = () => setIsOpen(!isOpen);
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-storefront-header>
       <div className={`container ${styles.navbar}`}>
         <Link href="/" className={styles.logo}>
-          <Shield className={styles.logoIcon} size={28} />
-          <span>EXE<span>MAC</span></span>
+          <span>EXEMAC</span>
         </Link>
 
         {/* Desktop Nav */}
         <nav className={styles.desktopNav}>
-          <Link href="/" className={pathname === '/' ? styles.activeLink : styles.link}>
-            Inicio
-          </Link>
-          <Link href="/productos" className={pathname === '/productos' ? styles.activeLink : styles.link}>
-            Catálogo
-          </Link>
+          {navigation.map(({ href, label }) => (
+            href.startsWith('/#') ? (
+              <a key={href} href={href} className={styles.link}>{label}</a>
+            ) : (
+              <Link key={href} href={href} className={pathname === href ? styles.activeLink : styles.link}>
+                {label}
+              </Link>
+            )
+          ))}
           <Link href="/consulta" className={`${styles.cartBtn} ${pathname === '/consulta' ? styles.activeCart : ''}`}>
             <ShoppingCart size={20} />
-            <span>Mis Consultas</span>
+            <span>Mi pedido</span>
             {cart.length > 0 && <span className={styles.badge}>{cart.length}</span>}
           </Link>
         </nav>
 
         {/* Mobile Toggle */}
-        <button className={styles.mobileToggle} onClick={toggleMenu} aria-label="Menu">
+        <button className={styles.mobileToggle} onClick={toggleMenu} aria-label="Menú" aria-expanded={isOpen}>
           {isOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
@@ -47,15 +56,18 @@ export default function Navbar() {
       {isOpen && (
         <div className={styles.mobileDrawer}>
           <nav className={styles.mobileNav}>
-            <Link href="/" className={pathname === '/' ? styles.mobileActiveLink : styles.mobileLink} onClick={toggleMenu}>
-              Inicio
-            </Link>
-            <Link href="/productos" className={pathname === '/productos' ? styles.mobileActiveLink : styles.mobileLink} onClick={toggleMenu}>
-              Catálogo
-            </Link>
+            {navigation.map(({ href, label }) => (
+              href.startsWith('/#') ? (
+                <a key={href} href={href} className={styles.mobileLink} onClick={toggleMenu}>{label}</a>
+              ) : (
+                <Link key={href} href={href} className={pathname === href ? styles.mobileActiveLink : styles.mobileLink} onClick={toggleMenu}>
+                  {label}
+                </Link>
+              )
+            ))}
             <Link href="/consulta" className={styles.mobileCartBtn} onClick={toggleMenu}>
               <ShoppingCart size={22} />
-              <span>Mis Consultas</span>
+              <span>Mi pedido</span>
               {cart.length > 0 && <span className={styles.mobileBadge}>{cart.length}</span>}
             </Link>
           </nav>
