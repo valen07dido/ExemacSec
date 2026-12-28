@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Navbar from '@/components/Navbar';
 import ProductCard from '@/components/ProductCard';
 import { Search, SlidersHorizontal, Loader2, ArrowLeft, ArrowRight, X } from 'lucide-react';
@@ -157,6 +158,8 @@ function CatalogContent() {
       <main className={styles.catalog + " container"}>
         {/* Title */}
         <div className={styles.headerArea}>
+          <Image className={styles.headerImage} src="/soldadura-industrial.webp" alt=""
+            fill preload sizes="(max-width: 700px) 160vw, (max-width: 1320px) 100vw, 1224px" />
           <div className={styles.intro}>
             <h1 className={styles.title}>Catálogo de<br />productos</h1>
             <p className={styles.subtitle}>Encontrá el equipamiento que necesitás para tu próximo pedido.</p>

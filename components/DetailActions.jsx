@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { sameCode } from '@/lib/cart';
 import { useCart } from '@/context/CartContext';
 import { ShoppingCart, Check, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import styles from './DetailActions.module.css';
 
 export default function DetailActions({ product }) {
   const { cart, addToCart, removeFromCart } = useCart();
-  const isAdded = cart.some((item) => item.Codigo === product.Codigo);
+  const isAdded = cart.some((item) => sameCode(item, product.Codigo));
 
   const handleCartClick = () => {
     if (isAdded) {

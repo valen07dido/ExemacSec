@@ -1,6 +1,6 @@
 import 'server-only';
 import { getDbConnection } from '@/lib/db';
-import { catalogReply, groupCatalog, localFallback, parseQuestion, redirectQuestion } from '@/lib/catalog-advisor';
+import { catalogReply, groupCatalog, localFallback, parseQuestion, redirectQuestion, weldingOverview } from '@/lib/catalog-advisor';
 import { askGemini } from '@/lib/catalog-gemini';
 import { clientId, isSameOrigin, minuteLimit, readSubmission } from '@/lib/assistant-http';
 
@@ -52,6 +52,8 @@ export async function POST(request) {
     return json({ error: 'No pude leer el catálogo. Volvé a intentar en unos minutos.' }, 503);
   }
 
+  const overview = weldingOverview(groups, question);
+  if (overview) return json(overview);
   const direct = /\b\d{8}\b/.test(question.message);
   if (!apiKey || direct) return json(catalogReply(groups, question, {}, apiKey ? 'gemini' : 'local'));
   if (!allowGemini(client)) return json(localFallback(groups, question));

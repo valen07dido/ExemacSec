@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupCatalog, catalogReply, catalogIndex, localFallback, parseQuestion, redirectQuestion } from '../lib/catalog-advisor.js';
+import { addCartItem, assistantItem } from '../lib/cart.js';
+import { weldingOverview, groupCatalog, catalogReply, catalogIndex, localFallback, parseQuestion, redirectQuestion } from '../lib/catalog-advisor.js';
 import { askGemini } from '../lib/catalog-gemini.js';
 
 const sample = { Rubro: 'Guantes', Marca: 'Fábrica', Familia: 'EPP', Linea: 'A', Url1: 'https://example.org/image.jpg' };
@@ -108,9 +109,58 @@ test('descarta formatos desconocidos y no reenvía errores privados del proveedo
 test('el respaldo local muestra solo fichas verificadas y mantiene los límites', () => {
   const fallback = localFallback(groups, question);
   assert.equal(fallback.mode, 'local');
-  assert.match(fallback.answer, /búsqueda local/);
+  assert.doesNotMatch(fallback.answer, /gemini|proveedor|búsqueda local/i);
   assert.deepEqual(fallback.products.map(p => p.code), ['11111111']);
   assert.equal(localFallback(groups, parseQuestion({ message: '¿Cuánto sale?' })).mode, 'quote');
   assert.equal(localFallback(groups, parseQuestion({ message: 'Trabajo en altura' })).mode, 'specialist');
   assert.equal(localFallback(groups, parseQuestion({ message: 'Guantes marca Fantasma' })).products.length, 0);
+});
+
+test('cada talle usa su propio código e imagen del catálogo, sin datos extra del proveedor', () => {
+  const gloves = reply('Guantes negros de nitrilo').products[0];
+  assert.equal(gloves.selectedCode, '');
+  assert.equal(assistantItem(gloves, 'inventado'), null);
+  const chosen = reply('Guantes negros de nitrilo talle 10').products[0];
+  assert.equal(chosen.selectedCode, '11111112');
+  assert.equal(assistantItem(chosen, chosen.selectedCode).size, '10');
+  const item = assistantItem(gloves, '11111111');
+  assert.deepEqual(item, {
+    Codigo: '11111111', Descripcion: 'Guante nitrilo negro', size: '9',
+    Familia: 'EPP', Rubro: 'Guantes', Marca: 'Fábrica', Url1: sample.Url1,
+  });
+  const single = reply('11111114', { busquedas: [] }).products[0];
+  assert.equal(assistantItem(single, single.selectedCode).size, 'Único');
+});
+
+test('el carrito suma cantidades del mismo código y conserva separados los talles', () => {
+  const product = reply('Guantes negros de nitrilo').products[0];
+  const small = assistantItem(product, '11111111');
+  const large = assistantItem(product, '11111112');
+  const original = addCartItem([], small, 3);
+  const more = addCartItem(original, small, 2);
+  assert.equal(original[0].quantity, 3);
+  assert.equal(more[0].quantity, 5);
+  assert.deepEqual(addCartItem(more, large, 4).map(item => [item.size, item.quantity]), [['9', 5], ['10', 4]]);
+  for (const amount of [0, -1, 2.5, NaN, Number.MAX_SAFE_INTEGER]) {
+    assert.equal(addCartItem(more, small, amount), more);
+  }
+  const legacy = addCartItem([{ ...small, Codigo: 11111111 }], small, 2);
+  assert.equal(legacy.length, 1);
+  assert.equal(legacy[0].quantity, 3);
+});
+
+test('soldadura muestra fichas complementarias reales sin avalar aptitud ni equipos inexistentes', () => {
+  const gear = groupCatalog(['Careta para soldar', 'Guante de soldador', 'Guante soldador negro', 'Campera soldador M', 'Arnés soldador'].map(
+    (Descripcion, index) => ({ ...sample, Descripcion, Codigo: String(11111200 + index) })
+  ));
+  for (const message of ['tengo que soldar, que necesito¡', 'que puedo comprar para protegerme en una soldadura de electrodos']) {
+    const result = weldingOverview(gear, parseQuestion({ message }));
+    assert.deepEqual(result.products.map(p => p.code), ['11111200', '11111201', '11111203']);
+    assert.match(result.answer, /equipo técnico/);
+    assert.doesNotMatch(result.answer, /gemini/i);
+    assert.equal(weldingOverview(groups, parseQuestion({ message })), null);
+  }
+  for (const message of ['¿Puedo soldar en altura?', '¿Cuánto cuesta soldar?', 'Guantes para soldar', 'soldar con 220 V', 'soldar marca Falsa', '¿Qué filtro necesito para soldar?']) {
+    assert.equal(weldingOverview(gear, parseQuestion({ message })), null);
+  }
 });

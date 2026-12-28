@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Flame, HardHat, MapPin, MessageSquareText, RadioTower, ShieldCheck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import BrandCarousel from '@/components/BrandCarousel';
-import ScrollGlove from '@/components/ScrollGlove';
+import EquipmentViewer from '@/components/EquipmentViewer';
 import { services } from '@/lib/services';
 import { canonical, getSiteUrl } from '@/lib/site-url';
 import { getDbConnection } from '@/lib/db';
@@ -106,7 +106,7 @@ export default async function Home() {
               <h2>Asesoramiento en planta</h2>
               <a href="#contacto" className={styles.textLink}>Consultar por un servicio <ArrowUpRight size={17} aria-hidden="true" /></a>
             </div>
-            <div className={styles.serviceVisual}><ScrollGlove /></div>
+            <div className={styles.serviceVisual}><EquipmentViewer /></div>
             <div className={styles.serviceGrid}>
               {services.map(({ slug, shortTitle, description, Icon }) => {
                 const Symbol = icons[Icon];
@@ -168,7 +168,7 @@ export default async function Home() {
           <div className={"site-shell " + styles.about}>
             <div>
               <h2>Cómo hacer un pedido</h2>
-              <p>Entrá a la ficha del producto, elegí el talle y agregalo al pedido. Después ajustá cantidades y enviá la solicitud de cotización por WhatsApp.</p>
+              <p>Agregá productos desde EXEMAC IA o desde la ficha de cada artículo. Revisá los talles y las cantidades en Mi pedido y pedí tu cotización por WhatsApp.</p>
             </div>
             <div className={styles.actions}>
               <Link href="/productos" className="btn-primary">Ver productos <ArrowRight size={18} aria-hidden="true" /></Link>

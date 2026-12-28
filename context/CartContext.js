@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
+import { addCartItem, sameCode } from '@/lib/cart';
+export { getCartQuantity } from '@/lib/cart';
 
 const CartContext = createContext();
 const cartKey = 'genesis_cart';
@@ -61,21 +63,17 @@ function updateCart(update) {
   window.dispatchEvent(new Event(cartChanged));
 }
 
-function addToCart(product) {
-  updateCart((cart) => cart.some((item) => item.Codigo === product.Codigo) ? cart : [...cart, product]);
-}
-
-export function getCartQuantity(item) {
-  return Number.isSafeInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
+function addToCart(product, amount) {
+  updateCart(cart => addCartItem(cart, product, amount));
 }
 
 function setCartQuantity(codigo, quantity) {
   if (!Number.isSafeInteger(quantity) || quantity < 1) return;
-  updateCart((cart) => cart.map((item) => item.Codigo === codigo ? { ...item, quantity } : item));
+  updateCart((cart) => cart.map((item) => sameCode(item, codigo) ? { ...item, quantity } : item));
 }
 
 function removeFromCart(codigo) {
-  updateCart((cart) => cart.filter((item) => item.Codigo !== codigo));
+  updateCart((cart) => cart.filter((item) => !sameCode(item, codigo)));
 }
 
 function clearCart() {
