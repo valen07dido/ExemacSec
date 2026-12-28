@@ -82,14 +82,6 @@ export default function Navbar() {
           </nav>
         </div>
       )}
-
-      {/* Hidden Admin Link */}
-      <Link 
-        href="/admin/login" 
-        style={{ position: 'fixed', bottom: 0, right: 0, width: '40px', height: '40px', opacity: 0, zIndex: 9999 }}
-        aria-label="Admin Login"
-        title="Admin"
-      />
     </header>
   );
 }
