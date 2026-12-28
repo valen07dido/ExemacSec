@@ -1,33 +1,16 @@
+import 'server-only';
 import { getDbConnection } from '@/lib/db';
 import { catalogReply, groupCatalog, localFallback, parseQuestion, redirectQuestion } from '@/lib/catalog-advisor';
 import { askGemini } from '@/lib/catalog-gemini';
+import { clientId, isSameOrigin, minuteLimit, readSubmission } from '@/lib/assistant-http';
 
 const headers = { 'Cache-Control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers });
-const unavailable = () => json({ error: 'Asistente local deshabilitado.' }, 404);
+const allowRequest = minuteLimit(60, 12);
+const allowGemini = minuteLimit(10, 6);
 
-function isLocal(request) {
-  const host = request.headers.get('host');
-  const origin = request.headers.get('origin');
-  return process.env.NODE_ENV === 'development'
-    && /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(host)
-    && (!origin || origin === 'http://' + host || origin === 'https://' + host);
-}
-
-export function GET(request) {
-  if (!isLocal(request)) return unavailable();
+export function GET() {
   return json({ configured: Boolean(process.env.GEMINI_API_KEY?.trim()) });
-}
-
-// One local demo, with a shared in-process cap on provider calls.
-let nextWindow = 0;
-let calls = 0;
-function withinBudget() {
-  if (Date.now() >= nextWindow) {
-    nextWindow = Date.now() + 60000;
-    calls = 0;
-  }
-  return ++calls <= 10;
 }
 
 async function getCatalog() {
@@ -38,13 +21,16 @@ async function getCatalog() {
   return groupCatalog(recordset);
 }
 
+// Only simultaneous questions share the same read, never a conversation or reply.
+let pendingCatalog;
+
 export async function POST(request) {
-  if (!isLocal(request)) return unavailable();
-  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
-    return json({ error: 'Se requiere JSON.' }, 415);
-  }
-  if (Number(request.headers.get('content-length')) > 24000) return json({ error: 'Consulta demasiado larga.' }, 413);
-  const body = await request.json().catch(() => null);
+  if (!isSameOrigin(request.headers)) return json({ error: 'Origen no permitido.' }, 403);
+  const client = clientId(request.headers, process.env.VERCEL === '1');
+  if (!allowRequest(client)) return json({ error: 'Esperá un minuto para seguir consultando.' }, 429);
+
+  const { body, error, status } = await readSubmission(request);
+  if (error) return json({ error }, status);
   let question;
   try {
     question = parseQuestion(body);
@@ -52,30 +38,28 @@ export async function POST(request) {
     return json({ error: error.message }, 400);
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) question.history = [];
   const redirect = redirectQuestion(question);
   if (redirect) return json(redirect);
-  if (apiKey && body.useGemini !== true) {
-    return json({ error: 'La configuración cambió. Actualizá la página antes de consultar a Gemini.' }, 409);
-  }
-  const direct = /\b\d{8}\b/.test(question.message);
-  if (!direct && apiKey && !withinBudget()) return json({ error: 'Esperá un minuto para seguir consultando.' }, 429);
+
+  // Only use Gemini when the client has displayed the provider disclosure.
+  const apiKey = body.useGemini === true && process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) question.history = [];
   let groups;
   try {
-    groups = await getCatalog();
+    pendingCatalog ??= getCatalog().finally(() => { pendingCatalog = undefined; });
+    groups = await pendingCatalog;
   } catch {
     return json({ error: 'No pude leer el catálogo. Volvé a intentar en unos minutos.' }, 503);
   }
 
+  const direct = /\b\d{8}\b/.test(question.message);
   if (!apiKey || direct) return json(catalogReply(groups, question, {}, apiKey ? 'gemini' : 'local'));
-  let plan;
+  if (!allowGemini(client)) return json(localFallback(groups, question));
   try {
-    plan = await askGemini(apiKey, question, groups);
+    const plan = await askGemini(apiKey, question, groups);
+    if (plan.error) return json(localFallback(groups, question));
+    return json(catalogReply(groups, question, plan));
   } catch {
     return json(localFallback(groups, question));
   }
-  if (plan.status === 429) return json(localFallback(groups, question));
-  if (plan.error) return json({ error: plan.error }, plan.status);
-  return json(catalogReply(groups, question, plan));
 }

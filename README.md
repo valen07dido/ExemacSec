@@ -48,15 +48,21 @@ El login solo consulta la tabla `Usuarios`. Los permisos de las rutas de imágen
 
 Configurá SITE_URL con el origen HTTPS real antes del build de producción. Con ese valor, /sitemap.xml lista el catálogo, los servicios y una ficha por modelo, y /robots.txt anuncia el sitemap. La demo sin SITE_URL evita que buscadores indexen el entorno. Publicá el sitemap desde Google Search Console una vez disponible el sitio.
 
-## EXEMAC IA en desarrollo local
+## EXEMAC IA
 
-El piloto funciona en la portada, en el catálogo y en las fichas con el servidor de desarrollo en loopback. Queda desactivado en el build de producción. Usá el buscador local sin clave o activá Gemini 3.5 Flash-Lite para conversar.
+El asistente se abre desde **Consultar a EXEMAC IA** en la portada, el botón flotante o el enlace `/#exemac-ia`. Se oculta en administración y en Mi pedido. Consulta el estado del servicio al abrir el diálogo. Sin clave, ofrece la búsqueda del catálogo sin enviar mensajes a Google.
 
-1. Entrá a [Google AI Studio](https://aistudio.google.com/apikey) y elegí un proyecto gratuito sin facturación. Copiá su clave o generá una nueva. Google puede solicitar una verificación.
-2. Agregá `GEMINI_API_KEY=valor_de_la_clave` en `.env.local` junto a `package.json`. Conservá las demás variables. Nunca uses el prefijo `NEXT_PUBLIC_` ni compartas el archivo o la clave.
-3. Iniciá el sitio con `npm run dev -- --webpack --hostname 127.0.0.1 --port 3000`. Si ya estaba iniciado y no recarga las variables automáticamente, reinicialo. Abrí [EXEMAC IA](http://127.0.0.1:3000/#exemac-ia) o elegí **Consultar a EXEMAC IA** en la portada. El encabezado indica si está configurado Gemini o la búsqueda local.
-4. Probá «Trabajo en la calle bajo la lluvia» o «Busco botines en talle 42» y después «¿Y en talle 41?». El botón de reinicio borra la conversación en pantalla. Para desconectar Gemini, quitá el valor de la clave y reiniciá.
+### Configuración
 
-El servidor consulta productos activos con SELECT sin campos de precios. En modo Gemini envía la pregunta, hasta cuatro intercambios previos, referencias de las fichas consultadas y un índice de marcas, rubros y palabras del catálogo. Gemini interpreta la tarea y devuelve filtros. La aplicación construye las respuestas y las tarjetas a partir de los resultados verificados. Las consultas de importes se derivan a cotización por WhatsApp sin publicar valores. Si Gemini no responde, devuelve filtros inválidos o agota su cuota, el chat avisa que usa la búsqueda local. Los talles publicados no confirman stock. La evaluación del riesgo y la validación de protección y certificaciones corresponden al equipo técnico.
+1. Generá una clave en [Google AI Studio](https://aistudio.google.com/apikey). Revisá las cuotas y la facturación del proyecto.
+2. En desarrollo, guardá la clave en `GEMINI_API_KEY` dentro de `.env.local` y reiniciá el servidor. Abrí [EXEMAC IA en local](http://127.0.0.1:3000/#exemac-ia).
+3. En el proyecto de Vercel, en **Settings → Environment Variables**, guardá `GEMINI_API_KEY` como **Secret** para **Production**. Preferí una clave exclusiva para producción. No subas el archivo local ni uses el prefijo `NEXT_PUBLIC_`. Creá un despliegue de producción después de cualquier cambio de la variable.
+4. Comprobá que `GET /api/exemac-ia` devuelva `{"configured":true}`. Eso solo confirma la presencia de la clave. Probá «Busco botines en talle 42» y revisá que responda sin el aviso de búsqueda local. Para desactivar Gemini, quitá la variable y volvé a desplegar.
 
-Usá consultas de prueba sin datos personales o confidenciales. Google puede usar las entradas y respuestas de la [cuota gratuita](https://aistudio.google.com/docs/terms#unpaid-services) para mejorar sus productos. El límite local de diez llamadas por minuto es independiente del [cupo del proyecto](https://aistudio.google.com/rate-limit) y no controla la facturación de Google. Probá la lógica con `node --experimental-default-type=module --test tests/catalog-advisor.test.mjs` sin clave ni conexión a la base.
+El servidor consulta productos activos con SELECT sin campos de precios. En modo Gemini envía la pregunta, hasta cuatro intercambios previos, referencias de las fichas consultadas y un índice de marcas, rubros y palabras del catálogo. Gemini interpreta la tarea y devuelve filtros. La aplicación construye las respuestas y las tarjetas a partir de los resultados verificados. Las consultas de importes se derivan a cotización por WhatsApp sin publicar valores. Los talles publicados no confirman stock. La evaluación del riesgo y la validación de protección y certificaciones corresponden al equipo técnico.
+
+Omití datos personales o confidenciales. Google puede usar las entradas y respuestas de la [cuota gratuita](https://ai.google.dev/gemini-api/terms#unpaid-services) para mejorar sus productos. Si Gemini falla o agota su cuota, el chat avisa que usa la búsqueda local.
+
+El endpoint exige JSON del mismo origen por HTTPS (también HTTP en loopback), hasta 24 000 bytes y mensajes de hasta 500 caracteres. Cada instancia acepta hasta 60 solicitudes por minuto y 10 llamadas a Gemini. En Vercel hay además límites por IP de 12 solicitudes y 6 llamadas a Gemini por minuto. Fuera de Vercel se comparte el límite por IP. Los contadores se reinician al reciclar la instancia y son independientes del [cupo de Google](https://ai.google.dev/gemini-api/docs/rate-limits). No constituyen un tope global de gasto.
+
+Pruebas sin clave ni conexión a la base con `node --experimental-default-type=module --test tests/catalog-advisor.test.mjs tests/assistant-http.test.mjs`.

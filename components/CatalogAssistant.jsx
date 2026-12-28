@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, HardHat, MessageSquareText, RotateCcw, SendHorizontal, X } from 'lucide-react';
@@ -26,7 +26,8 @@ function ProductOption({ product, close }) {
   );
 }
 
-function Chat({ configured }) {
+function Chat() {
+  const [configured, setConfigured] = useState(null);
   const dialog = useRef(null);
   const input = useRef(null);
   const last = useRef(null);
@@ -39,23 +40,33 @@ function Chat({ configured }) {
     last.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [turns, error]);
 
+  const open = useCallback(async () => {
+    dialog.current.showModal();
+    try {
+      const response = await fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      setConfigured(response.ok && (await response.json()).configured === true);
+    } catch {
+      setConfigured(false);
+    }
+  }, []);
+
   useEffect(() => {
     function openFromLink() {
       if (window.location.hash === '#exemac-ia' && !dialog.current.open) {
-        dialog.current.showModal();
+        open();
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
     }
     openFromLink();
     window.addEventListener('hashchange', openFromLink);
     return () => window.removeEventListener('hashchange', openFromLink);
-  }, []);
+  }, [open]);
 
   const close = () => dialog.current?.close();
 
   async function send(value) {
     const message = value.trim();
-    if (!message || busy) return;
+    if (!message || busy || configured === null) return;
     setBusy(true);
     setError('');
     setDraft('');
@@ -89,7 +100,7 @@ function Chat({ configured }) {
 
   return (
     <>
-      <button className={styles.launcher} onClick={() => dialog.current.showModal()} aria-haspopup="dialog">
+      <button className={styles.launcher} onClick={open} aria-haspopup="dialog">
         <MessageSquareText size={20} aria-hidden /> EXEMAC IA
       </button>
       <dialog
@@ -101,7 +112,7 @@ function Chat({ configured }) {
             <MessageSquareText size={26} aria-hidden />
             <div>
               <h2 id="assistant-name">EXEMAC <span>IA</span></h2>
-              <small>{configured ? 'Catálogo completo · Gemini' : 'Búsqueda local sin IA'}</small>
+              <small>{configured === null ? 'Conectando…' : configured ? 'Catálogo completo · Gemini' : 'Búsqueda en el catálogo · Sin IA'}</small>
             </div>
             <button type="button" aria-label="Nueva conversación" disabled={busy}
               onClick={() => { setTurns([]); setError(''); setDraft(''); input.current.focus(); }}>
@@ -110,13 +121,13 @@ function Chat({ configured }) {
             <button type="button" aria-label="Cerrar asistente" onClick={close}><X size={22} /></button>
           </header>
           <div className={styles.body}>
-            {turns.length === 0 && (
+            {turns.length === 0 && configured !== null && (
               <div className={styles.intro}>
                 <HardHat size={34} aria-hidden />
                 <h3>{configured ? '¿Qué trabajo vas a hacer?' : 'Buscá en el catálogo'}</h3>
                 <p>{configured
                   ? 'Contame dónde trabajás y qué herramientas usás. Puedo buscar productos, comparar modelos y revisar talles.'
-                  : 'Podés buscar por material, talle o código. Para conversar con Gemini, configurá GEMINI_API_KEY en .env.local.'}</p>
+                  : 'Podés buscar por producto, material, talle o código. Gemini no está disponible en este momento.'}</p>
                 <div className={styles.prompts}>
                   {[...suggestions, configured ? 'Comparar guantes de nitrilo' : 'Guantes anticorte'].map(label => (
                     <button key={label} onClick={() => send(label)}>{label}<ArrowUpRight size={16} aria-hidden /></button>
@@ -151,11 +162,11 @@ function Chat({ configured }) {
               <input ref={input} value={draft} maxLength={500} readOnly={busy} autoComplete="off"
                 aria-label="Consulta sobre productos" placeholder={configured ? 'Escribí tu consulta…' : 'Material, talle o código…'}
                 onChange={event => setDraft(event.target.value)} />
-              <button disabled={busy || !draft.trim()} aria-label="Enviar consulta"><SendHorizontal size={20} /></button>
+              <button disabled={busy || configured === null || !draft.trim()} aria-label="Enviar consulta"><SendHorizontal size={20} /></button>
             </form>
-            <small>{configured
-              ? 'Gemini recibe la consulta y el contexto reciente. Omití datos personales o confidenciales. Validá la protección con un técnico.'
-              : 'Gemini está desactivado. Esta búsqueda no envía datos a Google.'}</small>
+            {configured !== null && <small>{configured
+              ? 'Gemini recibe tu consulta y el contexto reciente. Google puede usarlos para mejorar sus modelos. Omití datos personales o confidenciales. Validá la protección con un técnico.'
+              : 'Esta búsqueda no envía consultas a Google. Validá la protección con un técnico.'}</small>}
           </footer>
         </div>
       </dialog>
@@ -165,16 +176,6 @@ function Chat({ configured }) {
 
 export default function CatalogAssistant() {
   const pathname = usePathname();
-  const [config, setConfig] = useState(null);
-  const visible = !pathname.startsWith('/admin') && pathname !== '/consulta';
-  useEffect(() => {
-    if (!visible || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
-    const controller = new AbortController();
-    fetch(endpoint, { cache: 'no-store', signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(setConfig)
-      .catch(() => {});
-    return () => controller.abort();
-  }, [visible]);
-  return visible && config ? <Chat configured={config.configured} /> : null;
+  if (pathname.startsWith('/admin') || pathname === '/consulta') return null;
+  return <Chat />;
 }

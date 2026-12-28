@@ -20,7 +20,7 @@ export default function RootLayout({ children }) {
       <body>
         <CartProvider>
           {children}
-          {process.env.NODE_ENV === 'development' && <CatalogAssistant />}
+          <CatalogAssistant />
         </CartProvider>
       </body>
     </html>

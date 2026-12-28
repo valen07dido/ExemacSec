@@ -74,11 +74,9 @@ export default async function Home() {
               <div className={styles.actions}>
                 <Link className="btn-primary" href="/productos">Explorar catálogo <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a className="btn-secondary" href="#servicios">Asesoramiento en planta</a>
-                {process.env.NODE_ENV === 'development' && (
-                  <a href="#exemac-ia" className={styles.assistantLink} aria-haspopup="dialog">
-                    <MessageSquareText size={17} aria-hidden /> Consultar a EXEMAC IA
-                  </a>
-                )}
+                <a href="#exemac-ia" className={styles.assistantLink} aria-haspopup="dialog">
+                  <MessageSquareText size={17} aria-hidden /> Consultar a EXEMAC IA
+                </a>
               </div>
             </div>
           </div>
