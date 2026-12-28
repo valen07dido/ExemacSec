@@ -17,21 +17,22 @@
 }
 
 .logo {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  color: var(--text-primary);
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -.085em;
-  border-bottom: 3px solid var(--site-lime, var(--accent-primary));
-  padding-bottom: 4px;
+  width: clamp(148px, 18vw, 192px);
+  height: 62px;
+  overflow: hidden;
+}
+
+.logo img {
+  width: 100%;
+  height: auto;
 }
 
 .desktopNav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: clamp(12px, 2vw, 26px);
 }
 
 .link {
@@ -159,7 +160,7 @@
   border-radius: 10px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1020px) {
   .desktopNav {
     display: none;
   }

@@ -12,6 +12,7 @@ function getCatalogFilters(params) {
     searchVal: params.get('search') || '',
     selectedFamily: params.get('family') || '',
     selectedBrand: params.get('brand') || '',
+    selectedCategory: params.get('category') || '',
     currentPage: Math.max(1, Number.parseInt(params.get('page'), 10) || 1),
   };
 }
@@ -24,6 +25,7 @@ function CatalogContent() {
   const [products, setProducts] = useState([]);
   const [families, setFamilies] = useState([]);
   const [brands, setBrands] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [totalProducts, setTotalProducts] = useState(0);
   
@@ -38,7 +40,7 @@ function CatalogContent() {
     setFilters(getCatalogFilters(searchParams));
   }
 
-  const { searchVal, selectedFamily, selectedBrand, currentPage } = filters;
+  const { searchVal, selectedFamily, selectedBrand, selectedCategory, currentPage } = filters;
   const activePage = Math.min(currentPage, Math.max(totalPages, 1));
 
   // Fetch filter options (families and brands) once
@@ -52,6 +54,7 @@ function CatalogContent() {
         const famData = await famRes.json();
         const brandData = await brandRes.json();
         
+        if (famData.categories) setCategories(famData.categories);
         if (famData.families) setFamilies(famData.families);
         if (brandData.brands) setBrands(brandData.brands);
       } catch (err) {
@@ -71,6 +74,7 @@ function CatalogContent() {
         if (searchVal) params.append('search', searchVal);
         if (selectedFamily) params.append('family', selectedFamily);
         if (selectedBrand) params.append('brand', selectedBrand);
+        if (selectedCategory) params.append('category', selectedCategory);
         params.append('page', currentPage.toString());
         params.append('limit', '12');
         params.append('sort', 'photos');
@@ -99,14 +103,15 @@ function CatalogContent() {
       clearTimeout(delayDebounce);
       controller.abort();
     };
-  }, [searchVal, selectedFamily, selectedBrand, currentPage]);
+  }, [searchVal, selectedFamily, selectedBrand, selectedCategory, currentPage]);
 
   // Update URL parameters
-  const updateUrl = (newSearch, newFamily, newBrand, newPage) => {
+  const updateUrl = (newSearch, newFamily, newBrand, newPage, newCategory = selectedCategory) => {
     const params = new URLSearchParams();
     if (newSearch) params.append('search', newSearch);
     if (newFamily) params.append('family', newFamily);
     if (newBrand) params.append('brand', newBrand);
+    if (newCategory) params.append('category', newCategory);
     if (newPage > 1) params.append('page', newPage.toString());
 
     router.push(`/productos?${params.toString()}`, { scroll: false });
@@ -140,8 +145,8 @@ function CatalogContent() {
   };
 
   const clearAllFilters = () => {
-    setFilters({ searchVal: '', selectedFamily: '', selectedBrand: '', currentPage: 1 });
-    updateUrl('', '', '', 1);
+    setFilters({ searchVal: '', selectedFamily: '', selectedBrand: '', selectedCategory: '', currentPage: 1 });
+    updateUrl('', '', '', 1, '');
     setShowMobileFilters(false);
   };
 
@@ -165,7 +170,7 @@ function CatalogContent() {
             <div className={styles.sidebarSticky}>
               <div className={styles.filterSectionHeader}>
                 <h3>Filtros</h3>
-                {(selectedFamily || selectedBrand || searchVal) && (
+                {(selectedFamily || selectedBrand || selectedCategory || searchVal) && (
                   <button onClick={clearAllFilters} className={styles.clearBtn}>
                     Limpiar
                   </button>
@@ -238,6 +243,19 @@ function CatalogContent() {
                 <span>Filtros</span>
               </button>
             </div>
+            {categories.length > 0 && (
+              <label className={styles.categorySelect}>
+                Categoría
+                <select value={selectedCategory} onChange={event => {
+                  const value = event.target.value;
+                  setFilters({ ...filters, selectedCategory: value, currentPage: 1 });
+                  updateUrl(searchVal, selectedFamily, selectedBrand, 1, value);
+                }}>
+                  <option value="">Todas las categorías</option>
+                  {categories.map(category => <option key={category}>{category}</option>)}
+                </select>
+              </label>
+            )}
             <p className={styles.results} aria-live="polite">
               {!loading && (totalProducts + (totalProducts === 1 ? ' producto' : ' productos'))}
             </p>
@@ -384,7 +402,7 @@ function CatalogContent() {
               <button className="btn-primary" style={{ width: '100%' }} onClick={() => setShowMobileFilters(false)}>
                 Aplicar Filtros ({totalProducts})
               </button>
-              {(selectedFamily || selectedBrand || searchVal) && (
+              {(selectedFamily || selectedBrand || selectedCategory || searchVal) && (
                 <button className="btn-secondary" style={{ width: '100%', marginTop: '10px' }} onClick={clearAllFilters}>
                   Limpiar Todos
                 </button>

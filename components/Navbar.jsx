@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { ShoppingCart, Menu, X } from 'lucide-react';
@@ -12,6 +13,8 @@ const navigation = [
   { href: '/#quienes-somos', label: 'Quiénes somos' },
   { href: '/#servicios', label: 'Servicios' },
   { href: '/productos', label: 'Catálogo' },
+  { href: '/#marcas', label: 'Marcas' },
+  { href: '/#contacto', label: 'Contacto' },
 ];
 
 export default function Navbar() {
@@ -25,7 +28,7 @@ export default function Navbar() {
     <header className={styles.header} data-storefront-header>
       <div className={`container ${styles.navbar}`}>
         <Link href="/" className={styles.logo}>
-          <span>EXEMAC</span>
+          <Image src="/exemac-horizontal.png" width={192} height={93} alt="Exemac Seguridad Industrial" />
         </Link>
 
         {/* Desktop Nav */}

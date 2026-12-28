@@ -25,8 +25,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--site-ink);
-  color: #fff;
+  background: var(--site-orange);
+  color: var(--site-ink);
   font-weight: 600;
   font-size: 16px;
   padding: 16px 28px;
@@ -46,7 +46,7 @@
 }
 
 .addedBtn {
-  background: var(--site-lime);
+  background: var(--bg-tertiary);
   border: 1px solid var(--accent-success);
   color: var(--accent-success);
   box-shadow: none;
@@ -54,8 +54,8 @@
 
 .addedBtn:hover {
   background: rgba(239, 68, 68, 0.1);
-  border-color: #9c3829;
-  color: #9c3829;
+  border-color: #ff9786;
+  color: #ff9786;
   box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
 }
 

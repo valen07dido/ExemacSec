@@ -18,7 +18,7 @@
 .subtitle {
   max-width: min(42ch, 74%);
   margin-top: 10px;
-  color: #e0e9d9;
+  color: #c2c8d0;
   line-height: 1.45;
 }
 /* Success Box */
@@ -79,7 +79,7 @@
 
 .clearAllBtn {
   font-size: 13px;
-  color: #9c3829;
+  color: #ff9786;
   font-weight: 600;
   cursor: pointer;
   background: none;
@@ -221,7 +221,7 @@
 }
 
 .removeBtn:hover {
-  color: #9c3829;
+  color: #ff9786;
 }
 
 /* Form Column */
@@ -231,7 +231,7 @@
 
 .formCard {
   padding: clamp(18px, 3vw, 30px);
-  border-top: 4px solid var(--site-lime);
+  border-top: 4px solid var(--site-orange);
   border-radius: 6px 18px 6px 6px;
 }
 
@@ -282,7 +282,7 @@
 .formField textarea:focus {
   border-color: var(--accent-primary);
   background: var(--bg-secondary);
-  box-shadow: 0 0 8px #254a3b27;
+  box-shadow: 0 0 8px #ff873b3b;
 }
 
 .formField textarea {
@@ -325,7 +325,7 @@
   box-sizing: content-box;
   padding: 11px;
   border-radius: 6px;
-  background: var(--site-lime);
+  background: var(--site-orange);
   color: var(--site-ink);
 }
 

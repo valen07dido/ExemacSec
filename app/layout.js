@@ -1,9 +1,13 @@
 import "./globals.css";
+import { getSiteUrl } from "@/lib/site-url";
 import { CartProvider } from "@/context/CartContext";
 
+const origin = getSiteUrl();
+
 export const metadata = {
-  title: "EXEMAC | Seguridad industrial y pedidos",
-  description: "Conocé EXEMAC, explorá el catálogo de seguridad industrial y armá tu pedido de cotización por WhatsApp.",
+  ...(origin ? { metadataBase: new URL(origin) } : {}),
+  title: { default: "Exemac | Seguridad industrial y EPP en Santa Fe", template: "%s | Exemac" },
+  description: "Elementos de protección personal, calzado y ropa de trabajo. Asesoramiento en planta en higiene y seguridad, incendios, altura y detección de gases.",
 };
 
 export default function RootLayout({ children }) {

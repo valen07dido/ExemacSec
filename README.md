@@ -43,3 +43,7 @@ Configurá estas variables en `.env.local` para desarrollo y en el entorno del d
 - `ADMIN_ROLE` debe coincidir con el valor de `Usuarios.Calificacion` que el responsable del sistema externo confirma como administrador. Se ignoran espacios al principio y al final. Sin un rol configurado, el panel rechaza el acceso.
 
 El login solo consulta la tabla `Usuarios`. Los permisos de las rutas de imágenes se comprueban en Genesis Catalog y el cierre de sesión vence la cookie desde el servidor.
+
+## Indexación del sitio
+
+Configurá SITE_URL con el origen HTTPS real antes del build de producción. Con ese valor, /sitemap.xml lista el catálogo, los servicios y una ficha por modelo, y /robots.txt anuncia el sitemap. La demo sin SITE_URL evita que buscadores indexen el entorno. Publicá el sitemap desde Google Search Console una vez disponible el sitio.

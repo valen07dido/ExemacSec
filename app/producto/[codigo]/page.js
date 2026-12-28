@@ -1,14 +1,17 @@
-import React from 'react';
+import { cache } from 'react';
+import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import ProductImage from '@/components/ProductImage';
 import DetailActions from '@/components/DetailActions';
 import { getDbConnection, sql } from '@/lib/db';
 import { getCatalogName } from '@/lib/catalog-names';
+import { canonical } from '@/lib/site-url';
+import { getProductNameAndSize, orderVariants, productIdentity } from '@/lib/product-variants';
 import { Tag, Shield, Compass, ImageOff } from 'lucide-react';
 import styles from './page.module.css';
 
 // Server Component data fetching
-async function getProductDetails(codigo) {
+const getProductDetails = cache(async (codigo) => {
   try {
     const pool = await getDbConnection();
     const result = await pool.request()
@@ -16,33 +19,58 @@ async function getProductDetails(codigo) {
       .query('SELECT Codigo, Familia, Rubro, Marca, Linea, Descripcion, Detalles, Url1, Url2 FROM Productos WHERE Codigo = @codigo AND Discontinuado = 0');
     
     const product = result.recordset[0];
-    return product ? { ...product, Descripcion: getCatalogName(product.Codigo, product.Descripcion) } : null;
+    if (!product) return null;
+    const { baseName, size } = getProductNameAndSize(product);
+    const identity = productIdentity(product, baseName);
+    const selected = { Codigo: product.Codigo, size };
+    let variants = [selected];
+    if (size !== 'Único') {
+      const siblings = await pool.request()
+        .input('family', sql.VarChar, product.Familia)
+        .input('category', sql.VarChar, product.Rubro)
+        .input('brand', sql.VarChar, product.Marca)
+        .input('line', sql.VarChar, product.Linea)
+        .query("SELECT Codigo, Familia, Rubro, Marca, Linea, Descripcion FROM Productos WHERE Discontinuado = 0 AND COALESCE(Familia, '') = COALESCE(@family, '') AND COALESCE(Rubro, '') = COALESCE(@category, '') AND COALESCE(Marca, '') = COALESCE(@brand, '') AND COALESCE(Linea, '') = COALESCE(@line, '') ORDER BY Codigo");
+      variants = orderVariants(siblings.recordset.filter(row => productIdentity(row) === identity)
+        .map(row => ({ Codigo: row.Codigo, size: getProductNameAndSize(row).size })));
+      if (!variants.some(variant => variant.Codigo === product.Codigo)) variants = [selected, ...variants];
+    }
+    return {
+      ...product,
+      Descripcion: getCatalogName(product.Codigo, product.Descripcion),
+      displayName: getCatalogName(product.Codigo, baseName),
+      size,
+      variants,
+    };
   } catch (error) {
     console.error(`Error fetching product details for ${codigo}:`, error);
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
-  const codigo = decodeURIComponent(resolvedParams.codigo);
+  const codigo = resolvedParams.codigo;
   const product = await getProductDetails(codigo);
   
   if (!product) {
     return {
-      title: "Producto no encontrado | Genesis Seguridad",
+      title: "Producto no encontrado",
+      robots: { index: false, follow: true },
     };
   }
 
+  const code = product.variants.map(variant => String(variant.Codigo)).sort()[0];
   return {
-    title: `${product.Descripcion} | Catálogo Genesis`,
+    ...canonical("/producto/" + encodeURIComponent(code)),
+    title: `${product.displayName}`,
     description: `Detalles técnicos del producto ${product.Descripcion} (${product.Marca}). Solicite cotización rápida de este artículo por WhatsApp.`,
   };
 }
 
 export default async function ProductDetailPage({ params }) {
   const resolvedParams = await params;
-  const codigo = decodeURIComponent(resolvedParams.codigo);
+  const codigo = resolvedParams.codigo;
   const product = await getProductDetails(codigo);
 
   if (!product) {
@@ -91,7 +119,7 @@ export default async function ProductDetailPage({ params }) {
                 <span className={styles.categoryBadge}>{product.Familia}</span>
                 <span className={styles.categoryBadge}>{product.Rubro}</span>
               </div>
-              <h1 className={styles.title}>{product.Descripcion}</h1>
+              <h1 className={styles.title}>{product.displayName}</h1>
               <span className={styles.code}>Código de Artículo: <strong>{product.Codigo}</strong></span>
             </div>
 
@@ -120,6 +148,23 @@ export default async function ProductDetailPage({ params }) {
               </div>
             </div>
 
+            {product.size !== 'Único' && (
+              <div className={styles.sizes}>
+                <h2>Talles disponibles</h2>
+                <div className={styles.sizeList}>
+                  {product.variants.map(variant => (
+                    <Link
+                      key={variant.Codigo}
+                      href={"/producto/" + encodeURIComponent(variant.Codigo)}
+                      aria-current={variant.Codigo === product.Codigo ? "page" : undefined}
+                      aria-label={"Talle " + variant.size}
+                    >
+                      {variant.size}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             <DetailActions product={product} />
 
             {/* Product Details (Detalles) */}
