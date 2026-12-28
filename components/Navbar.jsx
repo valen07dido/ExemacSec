@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { ShoppingCart, Menu, X } from 'lucide-react';
+import { ShoppingCart, Menu, X, MessageSquareText } from 'lucide-react';
 import styles from './Navbar.module.css';
 
 const navigation = [
@@ -49,7 +49,13 @@ export default function Navbar() {
           </Link>
         </nav>
 
-        {/* Mobile Toggle */}
+        {pathname !== '/consulta' && !pathname.startsWith('/admin') && (
+          <a href="#exemac-ia" className={styles.mobileAssistant} aria-haspopup="dialog"
+            aria-label="Consultar a EXEMAC IA" onClick={() => setIsOpen(false)}>
+            <MessageSquareText size={19} aria-hidden="true" />
+            <span>IA</span>
+          </a>
+        )}
         <button className={styles.mobileToggle} onClick={toggleMenu} aria-label="Menú" aria-expanded={isOpen}>
           {isOpen ? <X size={24} /> : <Menu size={24} />}
         </button>

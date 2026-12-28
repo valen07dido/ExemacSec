@@ -20,10 +20,7 @@ const logoBrands = [
 ];
 
 const origin = getSiteUrl();
-export const metadata = {
-  ...canonical("/"),
-  ...(origin ? { openGraph: { type: "website", url: origin, siteName: "Exemac", images: ["/inspeccion-industrial.webp"] } } : {}),
-};
+export const metadata = canonical("/");
 
 const exampleZones = ['Rosario y alrededores', 'Interior de Santa Fe', 'Otras provincias'];
 

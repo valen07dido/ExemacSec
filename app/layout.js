@@ -6,7 +6,7 @@ import { CartProvider } from "@/context/CartContext";
 const origin = getSiteUrl();
 
 export const metadata = {
-  ...(origin ? { metadataBase: new URL(origin) } : {}),
+  ...(origin ? { metadataBase: new URL(origin) } : { robots: { index: false, follow: false } }),
   title: { default: "Exemac | Seguridad industrial y EPP en Santa Fe", template: "%s | Exemac" },
   description: "Elementos de protección personal, calzado y ropa de trabajo. Asesoramiento en planta en higiene y seguridad, incendios, altura y detección de gases.",
 };

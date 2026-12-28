@@ -46,7 +46,10 @@ El login solo consulta la tabla `Usuarios`. Los permisos de las rutas de imágen
 
 ## Indexación del sitio
 
-Configurá SITE_URL con el origen HTTPS real antes del build de producción. Con ese valor, /sitemap.xml lista el catálogo, los servicios y una ficha por modelo, y /robots.txt anuncia el sitemap. La demo sin SITE_URL evita que buscadores indexen el entorno. Publicá el sitemap desde Google Search Console una vez disponible el sitio.
+1. Conectá el dominio definitivo a Vercel, verificá HTTPS y redirigí los dominios alternativos al principal.
+2. En las variables de **Production** configurá `SITE_URL` con el origen completo (por ejemplo, `https://www.ejemplo.com`), sin rutas ni parámetros. Volvé a desplegar. Dejá la variable sin definir mientras dure la demo. Las vistas previas de Vercel y las configuraciones con un dominio vercel.app quedan fuera de la indexación.
+3. Comprobá que `/robots.txt` permita el acceso y anuncie `/sitemap.xml`. Revisá que el mapa incluya los servicios, el catálogo y una URL por modelo, y que los talles compartan la misma URL canónica. El panel y el pedido deben conservar `noindex`.
+4. Verificá la propiedad en Google Search Console y enviá `/sitemap.xml`.
 
 ## EXEMAC IA
 

@@ -89,6 +89,7 @@
   box-shadow: none;
 }
 
+.mobileAssistant,
 .mobileToggle {
   display: none;
   color: var(--text-primary);
@@ -165,8 +166,27 @@
     display: none;
   }
   
+  .mobileAssistant {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-right: 8px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--accent-primary);
+    color: #10141a;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
   .mobileToggle {
-    display: block;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
   }
 }
 

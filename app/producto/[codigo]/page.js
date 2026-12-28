@@ -5,7 +5,7 @@ import ProductImage from '@/components/ProductImage';
 import DetailActions from '@/components/DetailActions';
 import { getDbConnection, sql } from '@/lib/db';
 import { getCatalogName } from '@/lib/catalog-names';
-import { canonical } from '@/lib/site-url';
+import { canonical, getSiteUrl } from '@/lib/site-url';
 import { getProductNameAndSize, orderVariants, productIdentity } from '@/lib/product-variants';
 import { Tag, Shield, Compass, ImageOff } from 'lucide-react';
 import styles from './page.module.css';
@@ -24,19 +24,25 @@ const getProductDetails = cache(async (codigo) => {
     const identity = productIdentity(product, baseName);
     const selected = { Codigo: product.Codigo, size };
     let variants = [selected];
-    if (size !== 'Único') {
+    let canonicalCode = product.Codigo;
+    if (size !== 'Único' || getSiteUrl()) {
       const siblings = await pool.request()
         .input('family', sql.VarChar, product.Familia)
         .input('category', sql.VarChar, product.Rubro)
         .input('brand', sql.VarChar, product.Marca)
         .input('line', sql.VarChar, product.Linea)
         .query("SELECT Codigo, Familia, Rubro, Marca, Linea, Descripcion FROM Productos WHERE Discontinuado = 0 AND COALESCE(Familia, '') = COALESCE(@family, '') AND COALESCE(Rubro, '') = COALESCE(@category, '') AND COALESCE(Marca, '') = COALESCE(@brand, '') AND COALESCE(Linea, '') = COALESCE(@line, '') ORDER BY Codigo");
-      variants = orderVariants(siblings.recordset.filter(row => productIdentity(row) === identity)
-        .map(row => ({ Codigo: row.Codigo, size: getProductNameAndSize(row).size })));
-      if (!variants.some(variant => variant.Codigo === product.Codigo)) variants = [selected, ...variants];
+      // Match the sitemap's ORDER BY Codigo even for duplicate one-size records.
+      const matching = siblings.recordset.filter(row => productIdentity(row) === identity);
+      canonicalCode = matching[0]?.Codigo ?? product.Codigo;
+      if (size !== 'Único') {
+        variants = orderVariants(matching.map(row => ({ Codigo: row.Codigo, size: getProductNameAndSize(row).size })));
+        if (!variants.some(variant => variant.Codigo === product.Codigo)) variants = [selected, ...variants];
+      }
     }
     return {
       ...product,
+      canonicalCode,
       Descripcion: getCatalogName(product.Codigo, product.Descripcion),
       displayName: getCatalogName(product.Codigo, baseName),
       size,
@@ -60,9 +66,8 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const code = product.variants.map(variant => String(variant.Codigo)).sort()[0];
   return {
-    ...canonical("/producto/" + encodeURIComponent(code)),
+    ...canonical("/producto/" + encodeURIComponent(product.canonicalCode)),
     title: `${product.displayName}`,
     description: `Detalles técnicos del producto ${product.Descripcion} (${product.Marca}). Solicite cotización rápida de este artículo por WhatsApp.`,
   };
