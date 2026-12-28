@@ -1,0 +1,56 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: clamp(312px, 33vw, 418px);
+  overflow: hidden;
+  border: 1px solid var(--border-glass);
+  border-top: 2px solid var(--site-orange);
+  background:
+    radial-gradient(ellipse at 50% 51%, #b6502430, transparent 66%),
+    linear-gradient(135deg, #141920, #1e232b);
+}
+
+.rings {
+  position: absolute;
+  width: min(72%, 285px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ff873b49;
+  background: repeating-radial-gradient(circle, transparent 0 23px, #ffad791e 24px 25px);
+}
+
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 49.8%, #ffad7930 50%, transparent 50.3%),
+    linear-gradient(0deg, transparent 49.8%, #ffad7930 50%, transparent 50.3%);
+}
+
+.canvas {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.fallback {
+  position: relative;
+  transform: rotate(-14deg);
+  color: var(--site-orange);
+}
+
+.stage[data-rendered] .canvas { visibility: visible; }
+.stage[data-rendered] .fallback { visibility: hidden; }
+
+@media (max-width: 750px) {
+  .stage { min-height: clamp(220px, 64vw, 295px); }
+  .rings { width: min(61%, 200px); }
+}

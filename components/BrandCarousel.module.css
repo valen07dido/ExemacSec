@@ -1,0 +1,17 @@
+.carousel { margin-top: 14px; }
+.controls { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+.controls button { display: grid; place-items: center; min-width: 42px; min-height: 42px; border: 1px solid var(--border-glass); border-radius: 4px; background: var(--bg-secondary); cursor: pointer; }
+.controls button:hover { border-color: var(--site-orange); color: var(--site-orange); }
+.rail { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 4); gap: 12px; overflow-x: auto; padding: 4px 3px 10px; scroll-snap-type: x mandatory; scroll-padding-inline: 3px; scroll-behavior: smooth; list-style: none; }
+.rail li { min-width: 0; scroll-snap-align: start; }
+.rail a { display: grid; gap: 10px; padding: 9px; border: 1px solid var(--border-glass); background: var(--bg-secondary); font-size: .85rem; font-weight: 700; text-align: center; }
+.rail a:hover { border-color: var(--site-orange); }
+.logo, .logoDark { display: grid; place-items: center; min-height: 94px; padding: 10px; background: #f2f3f4; }
+.logoDark { background: #272c35; }
+.logo img, .logoDark img { width: min(100%, 168px); height: 64px; object-fit: contain; }
+@media (max-width: 850px) { .rail { grid-auto-columns: calc((100% - 24px) / 3); } }
+@media (max-width: 560px) { .rail { grid-auto-columns: 68%; } }
+@media (prefers-reduced-motion: reduce) { .rail { scroll-behavior: auto; } }
+
+.rail { scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }

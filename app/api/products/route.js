@@ -4,17 +4,7 @@ import { readdir } from 'node:fs/promises';
 import { getProductImageDirectory } from '@/lib/product-image-paths';
 import { getCatalogName } from '@/lib/catalog-names';
 
-const letterSize = '(?:[2-9]XL|X{0,4}[SL]|M)';
-const sizeValue = `(?:${letterSize}|\\d{1,3}(?:[.,]5)?)`;
-const labeledSize = new RegExp(`\\s+(?:TALLE\\s+|T\\.\\s*|T\\s+|T(?=\\d))(${sizeValue})(?=\\s|$)`, 'i');
-const trailingLetterSize = new RegExp(`\\s+(${letterSize})$`, 'i');
-const markedNumberSize = /\s+N[.°º]?\s*(\d{2}(?:[.,]5)?)(?=\s|$)/i;
-const trailingNumberSize = /\s+([2-6]\d(?:[.,]5)?(?:[-/][2-6]\d)?)$/;
-const numericSizeCategories = /^(?:bota(?: de lluvia)?|bot[ií]n|zapatilla|zapato|camisas?|pantal[oó]n(?: .+)?|pantalones(?: .+)?)$/;
-
-function normalize(value) {
-  return (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
-}
+import { getProductNameAndSize, normalize, productIdentity } from '@/lib/product-variants';
 
 function photoKey(code) {
   const name = String(code);
@@ -37,28 +27,6 @@ function searchWords(value) {
   return normalize(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').split(/[^\p{Letter}\p{Number}]+/u).filter(Boolean);
 }
 
-function getProductNameAndSize(row) {
-  const name = (row.Descripcion || '').trim().replace(/\s+/g, ' ') || row.Codigo;
-  const category = normalize(row.Rubro);
-  const usesNumericSizes = numericSizeCategories.test(category);
-  const match = name.match(labeledSize) || (usesNumericSizes && name.match(markedNumberSize));
-  const afterSize = match ? name.slice(match.index + match[0].length) : '';
-  const permitsEmbeddedSize = usesNumericSizes || category === 'guantes' || normalize(row.Familia) === 'ropa';
-
-  // Some product descriptions place the size before the color, material or finish.
-  let sizeMatch;
-  if (match && (!afterSize || (permitsEmbeddedSize && !/^\s+(?:al?|hasta)\s+\d/i.test(afterSize)))) {
-    sizeMatch = match;
-  } else {
-    sizeMatch = name.match(trailingLetterSize);
-    if (!sizeMatch && usesNumericSizes) sizeMatch = name.match(trailingNumberSize);
-  }
-
-  if (!sizeMatch) return { baseName: name, size: 'Único' };
-  const baseName = (name.slice(0, sizeMatch.index) + name.slice(sizeMatch.index + sizeMatch[0].length)).trim();
-  return { baseName, size: sizeMatch[1].toUpperCase() };
-}
-
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -67,6 +35,7 @@ export async function GET(request) {
     const photosFirst = searchParams.get('sort') === 'photos';
     const requestedWords = searchWords(search);
     const brand = searchParams.get('brand') || '';
+    const category = searchParams.get('category') || '';
     const page = Math.max(1, Number.parseInt(searchParams.get('page'), 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(searchParams.get('limit'), 10) || 20));
 
@@ -81,6 +50,11 @@ export async function GET(request) {
     if (brand) {
       catalogRequest.input('brand', sql.VarChar, brand);
       conditions.push('Marca = @brand');
+    }
+
+    if (category) {
+      catalogRequest.input('category', sql.VarChar, category);
+      conditions.push('Rubro = @category');
     }
 
     // Mark matches without removing the other sizes of a matching product.
@@ -105,7 +79,7 @@ export async function GET(request) {
     const exactCode = normalize(search);
     for (const row of recordset) {
       const { baseName, size } = getProductNameAndSize(row);
-      const key = JSON.stringify([baseName, row.Familia, row.Rubro, row.Marca, row.Linea].map(normalize));
+      const key = productIdentity(row, baseName);
 
       if (!groups.has(key)) {
         groups.set(key, {

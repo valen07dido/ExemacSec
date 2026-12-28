@@ -203,22 +203,24 @@ button, input, select, textarea {
 }
 
 body:has([data-storefront-header]) {
-  --bg-primary: #f3f1e7;
-  --bg-secondary: #fffdf7;
-  --bg-tertiary: #e8eadc;
-  --bg-glass: #fffdf7;
-  --border-glass: #d7dacb;
-  --text-primary: #1c2921;
-  --text-secondary: #3e5246;
-  --text-muted: #526457;
-  --accent-primary: #254a3b;
-  --accent-primary-hover: #386451;
-  --accent-secondary: #193e30;
-  --accent-success: #246043;
-  --shadow-glow: 0 8px 20px #254a3b19;
-  --site-lime: #e5ef9b;
-  --site-ink: #19372d;
-  --site-panel: #faf9f2;
+  --font-sans: Arial, Helvetica, sans-serif;
+  color-scheme: dark;
+  --bg-primary: #0e1217;
+  --bg-secondary: #181d25;
+  --bg-tertiary: #242a33;
+  --bg-glass: #181d25;
+  --border-glass: #353c46;
+  --text-primary: #f5f6f8;
+  --text-secondary: #c2c8d0;
+  --text-muted: #a6afbc;
+  --accent-primary: #ff873b;
+  --accent-primary-hover: #ffab71;
+  --accent-secondary: #de6727;
+  --accent-success: #91d4a5;
+  --shadow-glow: 0 8px 20px #ff873b29;
+  --site-orange: #ff873b;
+  --site-ink: #10141a;
+  --site-panel: #1c222b;
   background: var(--bg-primary);
 }
 
@@ -234,8 +236,8 @@ body:has([data-storefront-header]) {
   isolation: isolate;
   overflow: hidden;
   background: var(--site-ink);
-  color: #f8f7e9;
-  border-radius: 6px 28px 6px 6px;
+  color: #f5f6f8;
+  border-radius: 3px;
 }
 
 .site-band::before {
@@ -244,7 +246,7 @@ body:has([data-storefront-header]) {
   z-index: -1;
   inset: -35% -10% -35% var(--stripe-start, 52%);
   transform: skewX(-26deg);
-  background: linear-gradient(90deg, transparent 12%, #52715c 12% 14%, transparent 14% 31%, #b7ce92 31% 40%, #d9e88c 40% 76%, #a2bc79 76%);
+  background: linear-gradient(90deg, transparent 12%, #515962 12% 14%, transparent 14% 31%, #424953 31% 40%, #f4782d 40% 76%, #272d36 76%);
 }
 
 body:has([data-storefront-header]) .glass-panel {
@@ -264,7 +266,8 @@ body:has([data-storefront-header]) .btn-secondary {
 }
 
 body:has([data-storefront-header]) .btn-primary {
-  background: var(--site-ink);
+  background: var(--site-orange);
+  color: var(--site-ink);
 }
 
 body:has([data-storefront-header]) .btn-primary:hover {
@@ -280,18 +283,18 @@ body:has([data-storefront-header]) .btn-secondary:hover {
 }
 
 body:has([data-storefront-header]) .site-band .btn-primary {
-  background: var(--site-lime);
+  background: var(--site-orange);
   color: var(--site-ink);
 }
 
 body:has([data-storefront-header]) .site-band .btn-primary:hover {
-  background: #f1f5bb;
+  background: #ffab71;
 }
 
 body:has([data-storefront-header]) .site-band .btn-secondary {
   background: transparent;
-  color: #f8f7e9;
-  border-color: #9cb3a1;
+  color: #f5f6f8;
+  border-color: #68717f;
 }
 
 body:has([data-storefront-header]) .site-band .btn-secondary:hover {

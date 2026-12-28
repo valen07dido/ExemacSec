@@ -1,0 +1,8 @@
+.page { padding-block: 36px 70px; }
+.back { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+.back:hover { color: var(--site-orange); }
+.heading { border-left: 4px solid var(--site-orange); padding: clamp(18px, 4vw, 48px); margin-top: 25px; background: var(--bg-secondary); }
+.heading h1 { max-width: 19ch; font-size: clamp(2rem, 5.6vw, 4.7rem); line-height: 1.04; }
+.heading p { color: var(--text-secondary); max-width: 62ch; margin-top: 14px; line-height: 1.6; }
+.content { padding-block: 32px; }
+.content ul { color: var(--text-secondary); display: grid; gap: 10px; padding-left: 21px; margin-block: 15px 23px; }

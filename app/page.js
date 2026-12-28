@@ -1,276 +1,191 @@
-import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, Flame, HardHat, MapPin, MessageSquareText, RadioTower, ShieldCheck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
-import ProductCard from '@/components/ProductCard';
+import BrandCarousel from '@/components/BrandCarousel';
+import ScrollGlove from '@/components/ScrollGlove';
+import { services } from '@/lib/services';
+import { canonical, getSiteUrl } from '@/lib/site-url';
 import { getDbConnection } from '@/lib/db';
-import { Search, ArrowRight, ShieldCheck, MessageCircle, ClipboardList } from 'lucide-react';
 import styles from './page.module.css';
 
-// Server Component fetching data directly
-async function getHomeData() {
+const icons = { shield: ShieldCheck, flame: Flame, height: HardHat, radio: RadioTower };
+const logoBrands = [
+  { name: "De Pascale", value: "De Pascale", logo: "/marcas/de-pascale.png" },
+  { name: "Libus", value: "Libus", logo: "/marcas/libus.png", dark: true },
+  { name: "Ombú", value: "Ombú", logo: "/marcas/ombu.png", dark: true },
+  { name: "Gamisol", value: "Gamisol", logo: "/marcas/gamisol.png", dark: true },
+  { name: "Bracol", value: "Bracol", logo: "/marcas/bracol.png" },
+  { name: "Worksafe", value: "worksafe", logo: "/marcas/worksafe.png", dark: true },
+];
+
+const origin = getSiteUrl();
+export const metadata = {
+  ...canonical("/"),
+  ...(origin ? { openGraph: { type: "website", url: origin, siteName: "Exemac", images: ["/inspeccion-industrial.webp"] } } : {}),
+};
+
+const exampleZones = ['Rosario y alrededores', 'Interior de Santa Fe', 'Otras provincias'];
+
+async function getCatalogHighlights() {
   try {
     const pool = await getDbConnection();
-    
-    // 1. Get active web families
-    const familiesResult = await pool.request().query(
-      'SELECT Descripcion FROM FamiliasWeb WHERE Mostrar = 1 ORDER BY Descripcion'
-    );
-    const families = familiesResult.recordset.map(row => row.Descripcion);
-    
-    // 2. Get featured products from WebHome
-    const featuredResult = await pool.request().query(
-      `SELECT p.Codigo, p.Familia, p.Rubro, p.Marca, p.Descripcion, p.Detalles, p.Url1, p.Url2 
-       FROM WebHome w 
-       INNER JOIN Productos p ON w.Codigo = p.Codigo 
-       WHERE p.Discontinuado = 0 
-       ORDER BY w.Orden ASC`
-    );
-    const featuredProducts = featuredResult.recordset;
-
-    // 3. Get SlideShow slides
-    const slideshowResult = await pool.request().query(
-      'SELECT Familia, Orden, Titulo, Texto, Url FROM SlideShow ORDER BY Orden ASC'
-    );
-    const slides = slideshowResult.recordset;
-
-    return { families, featuredProducts, slides };
+    const [categories, brands] = await Promise.all([
+      pool.request().query("SELECT TOP (12) Rubro AS Nombre, COUNT(*) AS Cantidad FROM Productos WHERE Discontinuado = 0 AND Rubro IS NOT NULL AND LTRIM(RTRIM(Rubro)) <> '' GROUP BY Rubro ORDER BY Cantidad DESC, Rubro"),
+      pool.request().query("SELECT Marca AS Nombre, COUNT(*) AS Cantidad FROM Productos WHERE Discontinuado = 0 AND Marca IS NOT NULL AND LTRIM(RTRIM(Marca)) <> '' GROUP BY Marca ORDER BY Cantidad DESC, Marca"),
+    ]);
+    return {
+      categories: categories.recordset.map(row => row.Nombre),
+      brands: brands.recordset.map(row => row.Nombre),
+    };
   } catch (error) {
-    console.error('Error fetching home data directly from DB:', error);
-    return { families: [], featuredProducts: [], slides: [] };
+    console.error('No se pudo cargar la selección del catálogo:', error);
+    return { categories: [], brands: [] };
   }
 }
 
 export default async function Home() {
-  const { families, featuredProducts, slides } = await getHomeData();
-
-  // Curated fallback slides if titles/texts are empty in database
-  const getSlideContent = (slide, index) => {
-    const fallbacks = [
-      {
-        title: "Protección a tu Medida",
-        text: "Elementos de protección personal certificados para todo tipo de industrias.",
-      },
-      {
-        title: "Calzado de Seguridad Premium",
-        text: "Durabilidad, tracción y confort para jornadas de trabajo exigentes.",
-      },
-      {
-        title: "Indumentaria Técnica Profesional",
-        text: "Ropa de trabajo diseñada para resistir el desgaste y proteger al operario.",
-      }
-    ];
-
-    const fallback = fallbacks[index % fallbacks.length];
-    return {
-      title: slide.Titulo || fallback.title,
-      text: slide.Texto || fallback.text,
-      familia: slide.Familia || "EPP"
-    };
-  };
+  const { categories, brands } = await getCatalogHighlights();
+  const featuredBrands = logoBrands.filter(brand => brands.includes(brand.value));
 
   return (
     <>
       <Navbar />
-      
-      {/* Hero / Presentation */}
-      <section className={styles.heroSection}>
-        <div className={`site-shell ${styles.heroContainer}`}>
-          <div className={"site-band " + styles.heroText}>
-            <h1 className={styles.heroTitle}>
-              Equipamiento para trabajar con seguridad
-            </h1>
-            <p className={styles.heroSubtitle}>
-              Encontrá protección personal, calzado de seguridad y ropa de trabajo. Armá tu pedido online y pedí una cotización por WhatsApp.
-            </p>
-
-            <div className={styles.heroActions}>
-              <Link href="/productos" className="btn-primary">Ver catálogo <ArrowRight size={16} /></Link>
-              <a href="#como-pedir" className="btn-secondary">Cómo hacer un pedido</a>
-            </div>
-
-            {/* Quick Search Form */}
-            <form action="/productos" method="GET" className={styles.searchForm}>
-              <div className={styles.searchInputWrapper}>
-                <Search className={styles.searchIcon} size={20} />
-                <input 
-                  type="text" 
-                  name="search" 
-                  aria-label="Buscar productos en el catálogo"
-                  placeholder="Buscar guantes, calzado, arneses…"
-                  className={styles.searchInput}
-                  required
-                />
+      <main>
+        {origin && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org", "@type": "Organization", name: "Exemac Seguridad Industrial",
+            url: origin, logo: new URL("/exemac-horizontal.png", origin).href,
+          }).replace(/</g, "\\u003c") }} />
+        )}
+        <section className={styles.hero} aria-labelledby="hero-title">
+          <Image
+            className={styles.heroImage}
+            src="/inspeccion-industrial.webp"
+            alt="Dos trabajadores con equipos de protección personal inspeccionan maquinaria en una planta industrial"
+            fill
+            preload
+            sizes="100vw"
+          />
+          <div className={"site-shell " + styles.heroGrid}>
+            <div className={styles.heroCopy}>
+              <h1 id="hero-title">Seguridad industrial <span>para tu empresa</span></h1>
+              <p>Equipos de protección personal, calzado y ropa de trabajo. Asesoramiento técnico en planta para la industria.</p>
+              <div className={styles.actions}>
+                <Link className="btn-primary" href="/productos">Explorar catálogo <ArrowRight size={18} aria-hidden="true" /></Link>
+                <a className="btn-secondary" href="#servicios">Asesoramiento en planta</a>
+                {process.env.NODE_ENV === 'development' && (
+                  <a href="#exemac-ia" className={styles.assistantLink} aria-haspopup="dialog">
+                    <MessageSquareText size={17} aria-hidden /> Consultar a EXEMAC IA
+                  </a>
+                )}
               </div>
-              <button type="submit" className="btn-primary">
-                Buscar
-              </button>
-            </form>
-          </div>
-
-          <section id="quienes-somos" aria-labelledby="quienes-somos-titulo" className={`${styles.heroStats} ${styles.anchorSection}`}>
-            <div className="glass-panel">
-              <h2 id="quienes-somos-titulo">Quiénes somos</h2>
-              <p>Somos un emprendimiento familiar dedicado a equipar a quienes trabajan en talleres, obras e industrias.</p>
-              <h3>Nuestra historia</h3>
-              <p>Empezamos atendiendo a talleres de la zona con una pequeña selección de guantes y calzado. Los pedidos de los primeros clientes nos llevaron a sumar ropa de trabajo y equipos de protección para distintos oficios.</p>
-              <p className={styles.exampleNote}>Presentación de ejemplo para revisar antes de publicar.</p>
-            </div>
-          </section>
-
-        </div>
-      </section>
-
-      <section id="servicios" aria-labelledby="servicios-titulo" className={`${styles.servicesSection} ${styles.anchorSection}`}>
-        <div className="site-shell">
-          <h2 id="servicios-titulo" className={styles.sectionTitle}>Servicios</h2>
-          <p className={styles.sectionSubtitle}>Propuesta de servicios de ejemplo, pendiente de confirmar.</p>
-          <div className={styles.servicesGrid}>
-            <article className={`glass-panel ${styles.stepCard}`}>
-              <ShieldCheck className={styles.statIcon} size={28} aria-hidden="true" />
-              <h3>Equipamiento para equipos de trabajo</h3>
-              <p>Elementos de protección personal, ropa de trabajo y calzado para distintos puestos y tareas.</p>
-            </article>
-            <article className={`glass-panel ${styles.stepCard}`}>
-              <MessageCircle className={styles.statIcon} size={28} aria-hidden="true" />
-              <h3>Orientación para elegir productos</h3>
-              <p>Consultas sobre modelos, talles y opciones según el tipo de trabajo.</p>
-            </article>
-            <article className={`glass-panel ${styles.stepCard}`}>
-              <ClipboardList className={styles.statIcon} size={28} aria-hidden="true" />
-              <h3>Cotizaciones de pedidos</h3>
-              <p>Armá la lista con lo que necesita tu equipo y enviala por WhatsApp para consultar precio y disponibilidad.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Categories (FamiliasWeb) */}
-      {families.length > 0 && (
-        <section className={styles.categoriesSection}>
-          <div className="site-shell">
-            <h2 className={styles.sectionTitle}>Categorías Principales</h2>
-            <p className={styles.sectionSubtitle}>
-              Explorá el catálogo por tipo de protección.
-            </p>
-            
-            <div className={styles.categoriesGrid}>
-              {families.map((family) => (
-                <Link 
-                  key={family} 
-                  href={`/productos?family=${encodeURIComponent(family)}`}
-                  className={`glass-panel glass-panel-hover ${styles.categoryCard}`}
-                >
-                  <div className={styles.categoryInfo}>
-                    <h3>{family}</h3>
-                    <span className={styles.exploreLink}>
-                      Ver productos <ArrowRight size={16} />
-                    </span>
-                  </div>
-                </Link>
-              ))}
             </div>
           </div>
         </section>
-      )}
 
-      {/* Interactive Slideshow / Banner */}
-      {slides.length > 0 && (
-        <section className={styles.sliderSection}>
+        <section id="categorias" className={styles.section}>
           <div className="site-shell">
-            <h2 className={styles.sectionTitle}>Nuestras Líneas Destacadas</h2>
-            <div className={styles.sliderContainer}>
-              {slides.slice(0, 3).map((slide, idx) => {
-                const content = getSlideContent(slide, idx);
+            <div className={styles.headingRow}>
+              <h2>Productos por categoría</h2>
+              <Link className={styles.textLink} href="/productos">Ver catálogo completo <ArrowUpRight size={17} aria-hidden="true" /></Link>
+            </div>
+            {categories.length > 0 && (
+              <div className={styles.categoryGrid}>
+                {categories.map(category => (
+                  <Link key={category} href={"/productos?category=" + encodeURIComponent(category)}>
+                    {category} <ArrowUpRight size={18} aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section id="servicios" className={styles.section}>
+          <div className={"site-shell " + styles.serviceLayout}>
+            <div className={styles.serviceIntro}>
+              <h2>Asesoramiento en planta</h2>
+              <a href="#contacto" className={styles.textLink}>Consultar por un servicio <ArrowUpRight size={17} aria-hidden="true" /></a>
+            </div>
+            <div className={styles.serviceVisual}><ScrollGlove /></div>
+            <div className={styles.serviceGrid}>
+              {services.map(({ slug, shortTitle, description, Icon }) => {
+                const Symbol = icons[Icon];
                 return (
-                  <div 
-                    key={idx} 
-                    className={`glass-panel ${styles.slide}`}
-                  >
-                    <div className={styles.slideContent}>
-                      <span className={styles.slideLabel}>{content.familia}</span>
-                      <h3>{content.title}</h3>
-                      <p>{content.text}</p>
-                      <Link 
-                        href={`/productos?family=${encodeURIComponent(content.familia)}`} 
-                        className="btn-secondary"
-                        style={{ alignSelf: 'flex-start', marginTop: '16px' }}
-                      >
-                        Ver esta Línea
-                      </Link>
-                    </div>
-                  </div>
+                  <article key={slug} className={styles.service}>
+                    <Symbol size={27} aria-hidden="true" />
+                    <h3>{shortTitle}</h3>
+                    <p>{description}</p>
+                    <Link className={styles.textLink} href={"/servicios/" + slug}>Ver servicio <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                  </article>
                 );
               })}
             </div>
           </div>
         </section>
-      )}
 
-      {/* Featured Products (WebHome) */}
-      {featuredProducts.length > 0 && (
-        <section className={styles.featuredSection}>
-          <div className="site-shell">
-            <div className={styles.featuredHeader}>
-              <div>
-                <h2 className={styles.sectionTitle}>Productos Destacados</h2>
-                <p className={styles.sectionSubtitle}>
-                  Selección de equipos recomendados para alta seguridad laboral.
-                </p>
-              </div>
-              <Link href="/productos" className={styles.viewAllBtn}>
-                Ver Todo el Catálogo <ArrowRight size={16} />
-              </Link>
+        <section id="quienes-somos" className={styles.section}>
+          <div className={"site-shell " + styles.about}>
+            <div>
+              <h2>Quiénes somos</h2>
+              <p>En Exemac trabajamos con equipos de protección personal y soluciones de seguridad industrial. Acompañamos a empresas y equipos de trabajo en la elección de equipamiento para sus tareas en planta.</p>
             </div>
-            
-            <div className="product-grid">
-              {featuredProducts.map((product) => (
-                <ProductCard key={product.Codigo} product={product} />
+            <div>
+              <h3>Nuestra historia</h3>
+              <p>La historia de Exemac se cuenta desde el trabajo con talleres y plantas industriales, con foco en la protección de quienes hacen posible cada operación.</p>
+              <p className={styles.note}>Reseña preliminar, pendiente de validar con el equipo.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="marcas" className={styles.section}>
+          <div className="site-shell">
+            <div className={styles.headingRow}>
+              <h2>Marcas con las que trabajamos</h2>
+            </div>
+            <BrandCarousel brands={featuredBrands} />
+          </div>
+        </section>
+
+        <section id="contacto" className={styles.section}>
+          <div className="site-shell">
+            <div className={styles.headingRow}><h2>Contacto por zona</h2></div>
+            <p className={styles.note}>Zonas de ejemplo. Por ahora todas las consultas llegan al correo general.</p>
+            <div className={styles.contactGrid}>
+              {exampleZones.map(zone => (
+                <article key={zone} className={styles.contact}>
+                  <MapPin size={20} aria-hidden="true" />
+                  <h3>{zone}</h3>
+                  <a href={"mailto:info@exemac.com.ar?subject=" + encodeURIComponent("Consulta comercial · " + zone)}>
+                    Consultar por esta zona <ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
+                </article>
               ))}
             </div>
           </div>
         </section>
-      )}
 
-      <section id="como-pedir" aria-labelledby="como-pedir-titulo" className={`${styles.howItWorksSection} ${styles.anchorSection}`}>
-        <div className="site-shell">
-          <h2 id="como-pedir-titulo" className={styles.sectionTitle}>Cómo hacer un pedido</h2>
-          <ol className={styles.stepsGrid}>
-            <li className={styles.stepCard}>
-              <h3>Elegí los productos</h3>
-              <p>Buscá por nombre o código, elegí el talle si corresponde y agregá los productos al pedido.</p>
-            </li>
-            <li className={styles.stepCard}>
-              <h3>Revisá las cantidades</h3>
-              <p>Ajustá las unidades, completá tus datos y sumá una nota si necesitás aclarar algo.</p>
-            </li>
-            <li className={styles.stepCard}>
-              <h3>Envialo por WhatsApp</h3>
-              <p>Abrí el mensaje con tu lista y envialo en el chat para consultar precio y disponibilidad.</p>
-            </li>
-          </ol>
-          <div className={styles.orderActions}>
-            <Link href="/productos" className="btn-primary">Empezar un pedido <ArrowRight size={16} /></Link>
-            <Link href="/consulta" className="btn-secondary">Ver mi pedido</Link>
+        <section id="como-pedir" className={styles.section}>
+          <div className={"site-shell " + styles.about}>
+            <div>
+              <h2>Cómo hacer un pedido</h2>
+              <p>Entrá a la ficha del producto, elegí el talle y agregalo al pedido. Después ajustá cantidades y enviá la solicitud de cotización por WhatsApp.</p>
+            </div>
+            <div className={styles.actions}>
+              <Link href="/productos" className="btn-primary">Ver productos <ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link href="/consulta" className="btn-secondary">Mi pedido</Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Footer */}
       <footer className={styles.footer}>
-        <div className={`site-shell ${styles.footerContainer}`}>
-          <div className={styles.footerBrand}>
-            <h2>EXEMAC</h2>
-            <p>Soluciones integrales de protección laboral y seguridad industrial.</p>
-          </div>
-          <div className={styles.footerContact}>
-            <h3>Contacto Directo</h3>
-            <p><a href="mailto:info@exemac.com.ar">info@exemac.com.ar</a></p>
-            <p>Web: exemac.com.ar</p>
-          </div>
-        </div>
-        <div className={styles.footerBottom}>
-          <div className="site-shell">
-            <p>&copy; {new Date().getFullYear()} EXEMAC Seguridad. Todos los derechos reservados.</p>
+        <div className={"site-shell " + styles.footerContent}>
+          <Image src="/exemac-vertical.png" width={100} height={100} alt="Exemac Seguridad Industrial" />
+          <div>
+            <a href="mailto:info@exemac.com.ar">info@exemac.com.ar</a>
+            <span>Villa Gobernador Gálvez, Santa Fe</span>
           </div>
         </div>
       </footer>
