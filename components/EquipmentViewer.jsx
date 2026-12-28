@@ -129,7 +129,7 @@ export default function EquipmentViewer() {
   return (
     <section className={styles.viewer} aria-label="Visor de equipamiento">
       {index === null ? <div className={styles.stage} /> : <Model key={active.kind} {...active} />}
-      <div className={styles.toolbar} data-equipment-controls>
+      <div className={styles.toolbar}>
         <button onClick={() => change(-1)} aria-label="Modelo anterior" disabled={index === null}><ChevronLeft size={21} /></button>
         <div aria-live="polite" aria-atomic="true">
           <strong>{active.label}</strong>

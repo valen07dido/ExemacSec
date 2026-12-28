@@ -42,20 +42,20 @@ export default function Navbar() {
               </Link>
             )
           ))}
-          <Link href="/consulta" className={`${styles.cartBtn} ${pathname === '/consulta' ? styles.activeCart : ''}`}>
-            <ShoppingCart size={20} />
-            <span>Mi pedido</span>
-            {cart.length > 0 && <span className={styles.badge}>{cart.length}</span>}
-          </Link>
         </nav>
 
         {pathname !== '/consulta' && !pathname.startsWith('/admin') && (
-          <a href="#exemac-ia" className={styles.mobileAssistant} aria-haspopup="dialog"
+          <a href="#exemac-ia" className={styles.assistant} aria-haspopup="dialog"
             aria-label="Consultar a EXEMAC IA" onClick={() => setIsOpen(false)}>
             <MessageSquareText size={19} aria-hidden="true" />
-            <span>IA</span>
+            <span><span className={styles.assistantName}>EXEMAC </span>IA</span>
           </a>
         )}
+        <Link href="/consulta" className={`${styles.cartBtn} ${pathname === '/consulta' ? styles.activeCart : ''}`}>
+          <ShoppingCart size={20} />
+          <span>Mi pedido</span>
+          {cart.length > 0 && <span className={styles.badge}>{cart.length}</span>}
+        </Link>
         <button className={styles.mobileToggle} onClick={toggleMenu} aria-label="Menú" aria-expanded={isOpen}>
           {isOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
