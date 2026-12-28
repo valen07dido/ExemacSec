@@ -308,3 +308,16 @@
 @media (max-width: 390px) {
   .serviceLayout .serviceGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.assistantLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-basis: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--site-orange);
+}
+
+.assistantLink:hover { text-decoration: underline; }

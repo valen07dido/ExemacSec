@@ -1,4 +1,5 @@
 import "./globals.css";
+import CatalogAssistant from "@/components/CatalogAssistant";
 import { getSiteUrl } from "@/lib/site-url";
 import { CartProvider } from "@/context/CartContext";
 
@@ -12,13 +13,14 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es">
+    <html lang="es" data-scroll-behavior="smooth">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
       <body>
         <CartProvider>
           {children}
+          {process.env.NODE_ENV === 'development' && <CatalogAssistant />}
         </CartProvider>
       </body>
     </html>

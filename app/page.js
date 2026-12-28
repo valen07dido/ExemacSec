@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Flame, HardHat, MapPin, RadioTower, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Flame, HardHat, MapPin, MessageSquareText, RadioTower, ShieldCheck } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import BrandCarousel from '@/components/BrandCarousel';
 import ScrollGlove from '@/components/ScrollGlove';
@@ -74,6 +74,11 @@ export default async function Home() {
               <div className={styles.actions}>
                 <Link className="btn-primary" href="/productos">Explorar catálogo <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a className="btn-secondary" href="#servicios">Asesoramiento en planta</a>
+                {process.env.NODE_ENV === 'development' && (
+                  <a href="#exemac-ia" className={styles.assistantLink} aria-haspopup="dialog">
+                    <MessageSquareText size={17} aria-hidden /> Consultar a EXEMAC IA
+                  </a>
+                )}
               </div>
             </div>
           </div>
