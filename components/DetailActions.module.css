@@ -71,3 +71,12 @@
 .viewCartBtn:hover {
   color: var(--accent-primary-hover);
 }
+
+@media (max-width: 1020px) {
+  .backBtn, .viewCartBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+}

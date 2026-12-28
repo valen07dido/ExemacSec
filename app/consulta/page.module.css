@@ -351,3 +351,7 @@
   .heading { --stripe-start: 76%; }
   .subtitle { max-width: 88%; }
 }
+
+@media (max-width: 1020px) {
+  .rowTitle a { display: inline-flex; align-items: center; min-height: 44px; }
+}

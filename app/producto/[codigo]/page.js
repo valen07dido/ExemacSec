@@ -160,6 +160,7 @@ export default async function ProductDetailPage({ params }) {
                   {product.variants.map(variant => (
                     <Link
                       key={variant.Codigo}
+                      scroll={false}
                       href={"/producto/" + encodeURIComponent(variant.Codigo)}
                       aria-current={variant.Codigo === product.Codigo ? "page" : undefined}
                       aria-label={"Talle " + variant.size}

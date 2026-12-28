@@ -321,3 +321,11 @@
 }
 
 .assistantLink:hover { text-decoration: underline; }
+
+@media (max-width: 1020px) {
+  .textLink, .assistantLink, .contact a, .footerContent a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

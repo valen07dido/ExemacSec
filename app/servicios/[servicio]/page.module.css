@@ -6,3 +6,7 @@
 .heading p { color: var(--text-secondary); max-width: 62ch; margin-top: 14px; line-height: 1.6; }
 .content { padding-block: 32px; }
 .content ul { color: var(--text-secondary); display: grid; gap: 10px; padding-left: 21px; margin-block: 15px 23px; }
+
+@media (max-width: 1020px) {
+  .back { min-height: 44px; }
+}

@@ -145,6 +145,6 @@
 
 .sizes h2 { font-size: 1rem; margin-bottom: 10px; }
 .sizeList { display: flex; flex-wrap: wrap; gap: 8px; }
-.sizeList a { min-width: 45px; padding: 10px; text-align: center; border: 1px solid var(--border-glass); background: var(--bg-secondary); border-radius: 4px; }
+.sizeList a { display: grid; place-items: center; min-width: 45px; min-height: 44px; padding: 10px; text-align: center; border: 1px solid var(--border-glass); background: var(--bg-secondary); border-radius: 4px; }
 .sizeList a:hover { border-color: var(--site-orange); }
 .sizeList a[aria-current="page"] { background: var(--site-orange); color: var(--site-ink); border-color: var(--site-orange); font-weight: 700; }

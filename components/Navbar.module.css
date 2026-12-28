@@ -105,7 +105,9 @@
   height: calc(100dvh - 66px);
   background: var(--bg-primary);
   z-index: 99;
-  padding: 40px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   border-top: 1px solid var(--border-glass);
   animation: fadeInDrawer 0.25s ease-out forwards;
 }
@@ -118,7 +120,13 @@
 .mobileNav {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 14px;
+}
+
+.mobileLink, .mobileActiveLink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .mobileLink {
@@ -195,4 +203,18 @@
 .header button:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 4px;
+}
+
+@media (min-width: 1021px) {
+  .mobileDrawer { display: none; }
+}
+
+@media (min-width: 520px) and (max-height: 550px) {
+  .mobileDrawer { padding-block: 10px max(10px, env(safe-area-inset-bottom)); }
+  .mobileNav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 24px;
+  }
+  .mobileCartBtn { grid-column: 1 / -1; margin-top: 0; padding: 10px; }
 }
