@@ -85,6 +85,23 @@ function Model({ kind, label, href }) {
       holdUntil = performance.now() + 3400;
       schedule();
     }
+    // Some touch browsers suppress the next click immediately after a drag.
+    // Own the tap on the canvas only, leaving keyboard and mouse clicks native.
+    let tap;
+    function touchStart(e) {
+      tap = e.touches.length === 1 ? e.touches[0] : null;
+    }
+    function touchEnd(e) {
+      const start = tap;
+      tap = null;
+      if (!e.cancelable) return;
+      e.preventDefault();
+      const end = e.changedTouches[0];
+      if (!start || !end || start.identifier !== end.identifier || dragged.current) return;
+      if (Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) < 6) {
+        surface.closest('a')?.click();
+      }
+    }
     function down(e) {
       if (!e.isPrimary || e.button !== 0) return;
       dragged.current = false;
@@ -136,6 +153,7 @@ function Model({ kind, label, href }) {
       frame.dataset.failed = 'true';
     }
     const events = [
+      [surface,'touchstart',touchStart], [surface,'touchend',touchEnd],
       [surface,'pointerdown',down], [surface,'pointermove',move], [surface,'lostpointercapture',up],
       [surface,'webglcontextlost',lost], [surface,'webglcontextrestored',load],
       [window,'scroll',scroll], [document,'visibilitychange',schedule], [motion,'change',preference],
