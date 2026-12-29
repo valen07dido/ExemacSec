@@ -1,3 +1,4 @@
+import { categories } from '@/lib/collections';
 import { NextResponse } from 'next/server';
 import { getDbConnection, sql } from '@/lib/db';
 import { getLocalPhotoCodes, groupProducts } from '@/lib/catalog-groups';
@@ -26,7 +27,8 @@ export async function GET(request) {
       conditions.push('Marca = @brand');
     }
 
-    if (category) {
+    const collection = categories.find(item => item.slug === category);
+    if (category && !collection) {
       catalogRequest.input('category', sql.VarChar, category);
       conditions.push('Rubro = @category');
     }
@@ -49,7 +51,7 @@ export async function GET(request) {
       photosFirst ? getLocalPhotoCodes() : new Set(),
     ]);
 
-    const matchingProducts = groupProducts(recordset, photoCodes, search, photosFirst);
+    const matchingProducts = groupProducts(collection ? recordset.filter(collection.match) : recordset, photoCodes, search, photosFirst);
     const total = matchingProducts.length;
     const totalPages = Math.ceil(total / limit);
     const currentPage = Math.min(page, Math.max(1, totalPages));

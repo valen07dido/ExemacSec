@@ -1,3 +1,4 @@
+import EquipmentViewer from './EquipmentViewer';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowUpRight, ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -53,6 +54,7 @@ export default async function Collection(props) {
           <h1>{name}</h1>
           <p>{intro}</p>
         </div>
+        {section === 'categorias' && slug && <EquipmentViewer category={slug} />}
         {data.logo && <Logo item={data} />}
       </header>
       {links ? <div className={styles.directory}>{links.map(item =>

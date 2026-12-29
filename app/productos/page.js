@@ -1,5 +1,6 @@
 'use client';
 
+import { categories as collections } from '@/lib/collections';
 import DirectoryNav from '@/components/DirectoryNav';
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -247,7 +248,7 @@ function CatalogContent() {
                 <span>Filtros</span>
               </button>
             </div>
-            {categories.length > 0 && (
+            {collections.length > 0 && (
               <label className={styles.categorySelect}>
                 Categoría
                 <select value={selectedCategory} onChange={event => {
@@ -256,7 +257,12 @@ function CatalogContent() {
                   updateUrl(searchVal, selectedFamily, selectedBrand, 1, value);
                 }}>
                   <option value="">Todas las categorías</option>
-                  {categories.map(category => <option key={category}>{category}</option>)}
+                  <optgroup label="Categorías de equipamiento">
+                    {collections.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                  </optgroup>
+                  <optgroup label="Rubros del sistema">
+                    {categories.map(category => <option key={category}>{category}</option>)}
+                  </optgroup>
                 </select>
               </label>
             )}
