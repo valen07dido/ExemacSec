@@ -1,5 +1,6 @@
 'use client';
 
+import DirectoryNav from '@/components/DirectoryNav';
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -166,7 +167,7 @@ function CatalogContent() {
           </div>
         </div>
 
-        {/* Catalog Main Layout */}
+        <DirectoryNav />
         <div className={styles.layout}>
           {/* Filters Sidebar (Desktop) */}
           <aside className={styles.sidebar}>

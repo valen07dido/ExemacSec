@@ -1,3 +1,4 @@
+import { brandsFor, categories } from '@/lib/collections';
 import { cache } from 'react';
 import Link from 'next/link';
 import PrintSheet from '@/components/PrintSheet';
@@ -95,6 +96,9 @@ export default async function ProductDetailPage({ params }) {
     );
   }
 
+  const [brand] = brandsFor([product]);
+  const category = categories.find(item => item.match(product));
+
   return (
     <>
       <Navbar />
@@ -125,7 +129,8 @@ export default async function ProductDetailPage({ params }) {
             <div className={styles.header}>
               <div className={styles.categoryRow}>
                 <span className={styles.categoryBadge}>{product.Familia}</span>
-                <span className={styles.categoryBadge}>{product.Rubro}</span>
+                {category ? <Link className={styles.categoryBadge} href={'/categorias/' + category.slug}>{category.name}</Link>
+                  : <span className={styles.categoryBadge}>{product.Rubro}</span>}
               </div>
               <h1 className={styles.title}>{product.displayName}</h1>
               <span className={styles.code}>Código de Artículo: <strong>{product.Codigo}</strong></span>
@@ -137,7 +142,7 @@ export default async function ProductDetailPage({ params }) {
                 <Tag size={18} className={styles.specIcon} />
                 <div className={styles.specText}>
                   <span>Marca:</span>
-                  <strong>{product.Marca || 'No Especificada'}</strong>
+                  <strong>{brand ? <Link href={'/marcas/' + brand.slug}>{brand.name}</Link> : product.Marca || 'No Especificada'}</strong>
                 </div>
               </div>
               <div className={styles.specItem}>

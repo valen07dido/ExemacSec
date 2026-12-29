@@ -122,11 +122,11 @@ export default function BrandCarousel({ brands }) {
         </div>
       )}
       <ul ref={rail} id="marcas-carrusel" className={styles.rail}>
-        {copies.flatMap(copy => brands.map(({ name, value, logo, dark }) => {
+        {copies.flatMap(copy => brands.map(({ name, slug, logo, dark }) => {
           const isCopy = copy !== 'original';
           return (
             <li key={copy + '-' + name} aria-hidden={isCopy || undefined}>
-              <Link href={"/productos?brand=" + encodeURIComponent(value)} tabIndex={isCopy ? -1 : undefined} prefetch={false}>
+              <Link href={"/marcas/" + slug} tabIndex={isCopy ? -1 : undefined} prefetch={false}>
                 <span className={dark ? styles.logoDark : styles.logo}>
                   <Image src={logo} width={200} height={86} alt="" sizes="180px" />
                 </span>

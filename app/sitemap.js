@@ -1,3 +1,4 @@
+import { entries, sections } from '@/lib/collections';
 import { getDbConnection } from '@/lib/db';
 import { productIdentity } from '@/lib/product-variants';
 import { services } from '@/lib/services';
@@ -14,6 +15,10 @@ export default async function sitemap() {
     const { recordset } = await pool.request().query(
       'SELECT Codigo, Familia, Rubro, Marca, Linea, Descripcion FROM Productos WHERE Discontinuado = 0 ORDER BY Codigo'
     );
+    for (const section of Object.keys(sections)) {
+      paths.push('/' + section);
+      for (const { slug } of entries(section, recordset)) paths.push('/' + section + '/' + slug);
+    }
     const grouped = new Set();
     for (const row of recordset) {
       const key = productIdentity(row);

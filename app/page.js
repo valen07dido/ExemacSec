@@ -6,44 +6,26 @@ import BrandCarousel from '@/components/BrandCarousel';
 import EquipmentViewer from '@/components/EquipmentViewer';
 import { services } from '@/lib/services';
 import { canonical, getSiteUrl } from '@/lib/site-url';
-import { getDbConnection } from '@/lib/db';
+import { entries, categories as baseCategories, industries as baseIndustries } from '@/lib/collections';
+import { readCatalog } from '@/lib/collection-data';
 import styles from './page.module.css';
 
 const icons = { shield: ShieldCheck, flame: Flame, height: HardHat, radio: RadioTower };
-const logoBrands = [
-  { name: "De Pascale", value: "De Pascale", logo: "/marcas/de-pascale.png" },
-  { name: "Libus", value: "Libus", logo: "/marcas/libus.png", dark: true },
-  { name: "Ombú", value: "Ombú", logo: "/marcas/ombu.png", dark: true },
-  { name: "Gamisol", value: "Gamisol", logo: "/marcas/gamisol.png", dark: true },
-  { name: "Bracol", value: "Bracol", logo: "/marcas/bracol.png" },
-  { name: "Worksafe", value: "worksafe", logo: "/marcas/worksafe.png", dark: true },
-];
-
 const origin = getSiteUrl();
 export const metadata = canonical("/");
 
 const exampleZones = ['Rosario y alrededores', 'Interior de Santa Fe', 'Otras provincias'];
 
-async function getCatalogHighlights() {
-  try {
-    const pool = await getDbConnection();
-    const [categories, brands] = await Promise.all([
-      pool.request().query("SELECT TOP (12) Rubro AS Nombre, COUNT(*) AS Cantidad FROM Productos WHERE Discontinuado = 0 AND Rubro IS NOT NULL AND LTRIM(RTRIM(Rubro)) <> '' GROUP BY Rubro ORDER BY Cantidad DESC, Rubro"),
-      pool.request().query("SELECT Marca AS Nombre, COUNT(*) AS Cantidad FROM Productos WHERE Discontinuado = 0 AND Marca IS NOT NULL AND LTRIM(RTRIM(Marca)) <> '' GROUP BY Marca ORDER BY Cantidad DESC, Marca"),
-    ]);
-    return {
-      categories: categories.recordset.map(row => row.Nombre),
-      brands: brands.recordset.map(row => row.Nombre),
-    };
-  } catch (error) {
-    console.error('No se pudo cargar la selección del catálogo:', error);
-    return { categories: [], brands: [] };
-  }
-}
+export const revalidate = 3600;
 
 export default async function Home() {
-  const { categories, brands } = await getCatalogHighlights();
-  const featuredBrands = logoBrands.filter(brand => brands.includes(brand.value));
+  const rows = await readCatalog().catch(() => {
+    console.error('No se pudo cargar la selección del catálogo.');
+    return [];
+  });
+  const categories = rows.length ? entries('categorias', rows) : baseCategories;
+  const industries = rows.length ? entries('industrias', rows) : baseIndustries;
+  const featuredBrands = entries('marcas', rows).filter(brand => brand.logo);
 
   return (
     <>
@@ -88,12 +70,28 @@ export default async function Home() {
             {categories.length > 0 && (
               <div className={styles.categoryGrid}>
                 {categories.map(category => (
-                  <Link key={category} href={"/productos?category=" + encodeURIComponent(category)}>
-                    {category} <ArrowUpRight size={18} aria-hidden="true" />
+                  <Link key={category.slug} prefetch={false} href={"/categorias/" + category.slug}>
+                    {category.name} <ArrowUpRight size={18} aria-hidden="true" />
                   </Link>
                 ))}
               </div>
             )}
+          </div>
+        </section>
+
+        <section id="industrias" className={styles.section}>
+          <div className="site-shell">
+            <div className={styles.headingRow}>
+              <h2>Soluciones por industria</h2>
+              <Link className={styles.textLink} href="/industrias">Ver industrias <ArrowUpRight size={17} aria-hidden /></Link>
+            </div>
+            <div className={styles.categoryGrid}>
+              {industries.map(item => (
+                <Link key={item.slug} href={'/industrias/' + item.slug} prefetch={false}>
+                  {item.name} <ArrowUpRight size={18} aria-hidden />
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -138,8 +136,9 @@ export default async function Home() {
           <div className="site-shell">
             <div className={styles.headingRow}>
               <h2>Marcas con las que trabajamos</h2>
+              <Link className={styles.textLink} href="/marcas">Ver todas las marcas <ArrowUpRight size={17} aria-hidden /></Link>
             </div>
-            <BrandCarousel brands={featuredBrands} />
+            {featuredBrands.length > 0 && <BrandCarousel brands={featuredBrands} />}
           </div>
         </section>
 
