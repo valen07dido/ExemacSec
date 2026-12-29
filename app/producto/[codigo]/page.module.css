@@ -38,8 +38,7 @@
 }
 
 .infoColumn,
-.header,
-.detailsSection {
+.header {
   display: grid;
   gap: 15px;
 }
@@ -148,3 +147,56 @@
 .sizeList a { display: grid; place-items: center; min-width: 45px; min-height: 44px; padding: 10px; text-align: center; border: 1px solid var(--border-glass); background: var(--bg-secondary); border-radius: 4px; }
 .sizeList a:hover { border-color: var(--site-orange); }
 .sizeList a[aria-current="page"] { background: var(--site-orange); color: var(--site-ink); border-color: var(--site-orange); font-weight: 700; }
+
+.sheetLink, .sheetHead button {
+  color: var(--site-orange);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet {
+  margin-top: 38px;
+  scroll-margin-top: 86px;
+  padding: clamp(16px, 3vw, 36px);
+  border: 1px solid var(--border-glass);
+  border-top: 4px solid var(--site-orange);
+  background: var(--bg-secondary);
+  overflow-wrap: anywhere;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sheetHead span, .fields dt { font-size: .76rem; color: var(--site-orange); font-weight: 700; letter-spacing: .055em; }
+.sheetHead h2 { margin: 8px 0; font-size: clamp(1.5rem, 3vw, 2.4rem); }
+.sheetHead button { border: 1px solid currentColor; padding: 8px 14px; border-radius: 6px; }
+.sheetHead button:hover { background: var(--site-orange); color: var(--site-ink); }
+.sheetLink:hover { text-decoration: underline; }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  margin-block: 24px;
+  gap: 18px;
+  padding-block: 18px;
+  border-block: 1px solid var(--border-glass);
+}
+.fields dd { margin: 5px 0 0; font-weight: 600; }
+.detailsText, .noDetails { margin-top: 12px; max-width: 85ch; }
+.note { margin-top: 22px; color: var(--text-secondary); font-size: .88rem; line-height: 1.5; }
+@media print {
+  :global(body):has(.sheet) > :global(header), .layout, .sheetHead button, .sheetLink { display: none; }
+  :global(body):has(.sheet), .page, .sheet, .sheet * { background: white !important; color: black !important; }
+  .page, .sheet { margin: 0; padding: 0; border: 0; max-width: none; }
+  .sheetHead, .fields { break-inside: avoid; }
+  .fields { grid-template-columns: repeat(3, 1fr); }
+  .detailsText { font-size: 10pt; }
+}

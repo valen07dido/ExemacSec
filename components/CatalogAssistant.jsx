@@ -23,6 +23,7 @@ function ProductOption({ product, close }) {
   const valid = /^\d+$/.test(quantity) && amount > 0 && Number.isSafeInteger(count + amount);
   const display = item || assistantItem(product, product.code);
   const name = display.Descripcion;
+  const highlights = product.variants.find(variant => variant.code === display.Codigo)?.highlights;
 
   function add(event) {
     event.preventDefault();
@@ -40,6 +41,8 @@ function ProductOption({ product, close }) {
         <span>
           <small>{[product.brand, code].filter(Boolean).join(' · ')}</small>
           <strong>{name}</strong>
+          {product.reason && <small>{product.complement && <b>Complemento · </b>}{product.reason}</small>}
+          {item && highlights?.length > 0 && <small>{highlights.join(' · ')}</small>}
         </span>
         <ArrowUpRight size={16} aria-hidden />
       </Link>

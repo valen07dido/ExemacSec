@@ -1,5 +1,7 @@
 import { cache } from 'react';
 import Link from 'next/link';
+import PrintSheet from '@/components/PrintSheet';
+import { sheetLines } from '@/lib/product-sheet';
 import Navbar from '@/components/Navbar';
 import ProductImage from '@/components/ProductImage';
 import DetailActions from '@/components/DetailActions';
@@ -77,6 +79,7 @@ export default async function ProductDetailPage({ params }) {
   const resolvedParams = await params;
   const codigo = resolvedParams.codigo;
   const product = await getProductDetails(codigo);
+  const lines = sheetLines(product?.Detalles);
 
   if (!product) {
     return (
@@ -173,18 +176,37 @@ export default async function ProductDetailPage({ params }) {
             )}
             <DetailActions product={product} />
 
-            {/* Product Details (Detalles) */}
-            <div className={styles.detailsSection}>
-              <h3>Descripción Detallada</h3>
-              {product.Detalles ? (
-                <p className={styles.detailsText}>{product.Detalles}</p>
-              ) : (
-                <p className={styles.noDetails}>No hay detalles técnicos adicionales disponibles para este artículo.</p>
-              )}
-            </div>
-
+            <a href="#ficha-tecnica" className={styles.sheetLink}>Ver ficha técnica ↓</a>
           </div>
         </div>
+
+        <section id="ficha-tecnica" aria-labelledby="sheet-title" className={styles.sheet}>
+          <div className={styles.sheetHead}>
+            <div>
+              <span>EXEMAC · SEGURIDAD INDUSTRIAL</span>
+              <h2 id="sheet-title">Ficha técnica del catálogo</h2>
+              <h3>{product.displayName}</h3>
+            </div>
+            <PrintSheet />
+          </div>
+          <dl className={styles.fields}>
+            {[
+              ['Código', product.Codigo], ['Marca', product.Marca], ['Línea', product.Linea],
+              ['Familia', product.Familia], ['Rubro', product.Rubro],
+              ['Talle seleccionado', product.size === 'Único' ? null : product.size],
+            ].filter(([, value]) => String(value ?? '').trim()).map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+          <h3>Características y especificaciones</h3>
+          {lines.length ? (
+            <div className={styles.detailsText}>{lines.join('\n')}</div>
+          ) : (
+            <p className={styles.noDetails}>El catálogo todavía no incluye especificaciones adicionales para este código.</p>
+          )}
+          <p className={styles.note}>Datos del catálogo para el código seleccionado. Para confirmar usos, límites y certificaciones, solicitá la documentación del fabricante.</p>
+          <a className={styles.sheetLink} href={'mailto:info@exemac.com.ar?subject=' + encodeURIComponent('Solicito ficha técnica del fabricante · ' + product.Codigo)}>Solicitar ficha del fabricante ↗</a>
+        </section>
       </main>
     </>
   );
